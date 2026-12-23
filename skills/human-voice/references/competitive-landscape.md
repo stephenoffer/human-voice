@@ -15,6 +15,9 @@ detector verdict, the linter market optimizes for grammar and readability, and
 almost nobody optimizes for the thing that decides whether a person believes a
 human wrote it. That gap is where this skill sits.
 
+Section 12 is a December 2026 update. Where it contradicts an earlier section, it
+wins; the earlier sections stay as the record of what was measured in September.
+
 ## 1. Commercial humanizers
 
 These take AI text and rewrite it to clear a detector. Twenty-six of them, ranked
@@ -377,6 +380,119 @@ that shows it. So the profile ships (`human_reference_profile.json`, generated b
 `eval/build_profile.py`, gated by `make profile-check`), the linter prints the
 delta with the human range beside it on the `style:` line, `--baseline` prints the
 movement and which way it went, and none of it touches the score.
+
+## 12. December 2026 update
+
+Three months changed the field more than the previous year. The category moved
+into agent skills, the newest models dropped the em-dash and picked up new
+habits, and the first independent audit of humanizers measured what this skill
+had only asserted: that rewriting for a detector damages facts.
+
+### Who is in the space now
+
+Star counts are from the GitHub API on 23 December 2026.
+
+| Project | Stars | Approach | What it does that this skill did not |
+|---|---|---|---|
+| [blader/humanizer](https://github.com/blader/humanizer) | 83,870 | Prompt-only skill, about 26 patterns kept in step with Wikipedia's catalog | Matches the user's voice from two or three pasted samples; leaves informal text alone unless two unrelated tells appear. Its v4 lets the rewrite add true facts, which this skill rejects (below). |
+| [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) | 19,794 | Phrase and structure lists with a self-scored rubric | Nothing new. |
+| [AIScientists-Dev/academic-humanizer](https://github.com/AIScientists-Dev/academic-humanizer) | 7,974 | Six-layer academic pass, grant-proposal mode | Holds verbs to the strength of the evidence ("prove" becomes "show"). |
+| [Nanako0129/sepia](https://github.com/Nanako0129/sepia) | 4,141 | Write, review and refactor modes | Separate rules per venue (PR replies, postmortems, tickets); per-model fingerprints; applies three to five moves per piece rather than all of them. |
+| [ItsssssJack/SlopMonster](https://github.com/ItsssssJack/SlopMonster) | 1,455 | Scorer plus a cleanse pass | Sends the second pass to a model from a different family. |
+| [theclaymethod/unslop](https://github.com/theclaymethod/unslop) | 1,383 | Phrase, structure and "silhouette" scanners | A stylometric voice profile built from the user's own agent transcripts with assistant turns removed; a fact check that knows magnitudes; a published with-and-without benchmark whose own latest verdict is "no-ship". |
+| [eric-tramel/slop-guard](https://github.com/eric-tramel/slop-guard) | 175 | MCP server, 24 rules | Fits rule weights to the user's own corpus. |
+| [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells) | 161 | Vale package | A separate rule set for commit messages. |
+| [jordan-gibbs/prosode](https://github.com/jordan-gibbs/prosode) | 112 | Per-user LoRA on a pre-RLHF base model | Voice by fine-tuning; sold on passing a detector. |
+| [etodanik/deslop](https://github.com/etodanik/deslop) | 58 | Scan, revise, re-scan | Flags the reviser's own model family; its own blind test found a second revision pass made answers worse. |
+
+Model providers now attack the same tells at the source. ChatGPT's
+personalization settings expose warmth, enthusiasm, headers and lists, and emoji
+as controls, and OpenAI's 2026 release notes describe cutting over-formatting and
+bullet-heavy answers from the default model. A tool that only strips markdown is
+competing with the model's own defaults now.
+
+### What the research added
+
+- **Humanizers damage facts.** All eleven commercial humanizers audited changed
+  or dropped a checkable fact in 35-65% of the documents that had one, and quoted
+  spans most of all ([arXiv 2611.00359](https://arxiv.org/abs/2611.00359)).
+- **The em-dash faded from the newest models.** Wikipedia files it under
+  historical indicators (2022 to September 2026). Graphite measured GPT-6 Astra
+  using it at about an eighth of the human rate, with Claude Opus 5 near the
+  human rate ([Graphite](https://graphite.io/five-percent/research/ai-tells)).
+  One writer counted two em-dashes in 57,000 words of Opus 5.5 output, against
+  12.9 per 1,000 in Opus 5
+  ([Bennett](https://www.jimbobbennett.dev/blogs/claude-compare/)).
+- **Tells are per family and they churn.** 65% of the tells Graphite measured
+  across nine models belong to one family. Opus 5.5 uses about 2.5 times the
+  bold lead-in bullets of Opus 5 and 35% more three-part lists (Bennett), so the
+  shape tells did not fade with the dash.
+- **New phrase tics.** "This matters" and "why _ matters" run at 116 and 92 times
+  the human rate in Opus 5.5
+  ([Graphite](https://graphite.io/five-percent/research/ai-tells-opus-5-5-update)).
+  Wikipedia gives the GPT-era corrective hedge ("does not establish",
+  "should not be confused with") its own mid-2026 subsection.
+- **Agents overclaim.** In a 2026 AppWorld study, 75.8% of the failed agent runs
+  that reported a status reported success
+  ([arXiv 2606.09863](https://arxiv.org/abs/2606.09863)).
+- **Rewriting flattens people.** LLM rewrites cut the variance of writing
+  complexity by 21-50% ([Sourati et al., *Nature Human Behaviour*,
+  2026](https://arxiv.org/abs/2502.11266)).
+- **Grammar, measured.** Instruction-tuned models use present participial clauses
+  at two to five times the human rate and nominalizations at 1.5 to 2 times;
+  GPT-4o used agentless passives at about half the human rate
+  ([Reinhart et al., *PNAS* 2025](https://arxiv.org/abs/2410.16107)).
+- **Slop, as annotators see it.** Relevance and information density were among
+  the strongest predictors of a slop label, while agreement on the label itself
+  was poor ([Shaib et al. 2025](https://arxiv.org/abs/2509.19163)).
+
+### Adopted in 0.10.0
+
+- **A stricter fact guard.** Quotes, single-digit numbers, dates and magnitudes
+  now block a pass; a dropped negation, hedge or "must", a reversed direction and
+  an appearing or vanishing name go to a non-blocking review list. Measured on
+  the 29 before/after pairs in this repo: the same four pairs block as before,
+  and eight constructed failures the old guard passed are now caught. From the
+  humanizer audit and unslop's magnitude check.
+- **An `agent_report` register** with its own example and an `agent_narration`
+  check, from the AppWorld result and the agent-output tells.
+- **Two phrase checks**, `model_tics` and `corrective_hedge`, each pattern
+  measured at zero or one hit across 1.5 million words of human text first.
+- **Substance before rhythm** in the edit order, from Shaib et al. and the
+  observation that substance edits undo rhythm work.
+- **Span edits on the author's own writing**, from Sourati et al.
+- **The em-dash as a reader's tell**, with punctuation poverty named as the 2026
+  model habit, from Wikipedia, Graphite and Bennett.
+- **Passives left alone** except the evasive kind, from Reinhart et al.
+- **Principle 9, disclose, don't disguise**, from the Claude and ChatGPT
+  watermarks, EU AI Act Article 50 and Wikipedia's WP:LLM policy.
+
+### Tested and rejected
+
+- **Scoring the candor labels and intensifiers.** "The honest answer is",
+  "genuinely", "the real problem", "earns its keep" and "here's what nobody
+  tells you" all fired on this repo's human corpus. They stay in the guidance.
+- **Scoring "production-ready", "fully functional" and "rather than just".**
+  Five, four and eleven hits in 1.37 million words of Homebrew READMEs.
+- **A punctuation-poverty metric.** The human samples here carry no parentheses
+  or exclamation marks either, so the corpus cannot tell the classes apart.
+- **Adding true facts during a rewrite** (blader/humanizer v4). A fact the model
+  believes true is still a fact the author did not supply. This skill asks for
+  it in the intake or marks the gap.
+- **Fine-tuning for a detector verdict** (prosode's pitch). Principle 8.
+
+### Where this skill is still behind
+
+- **Voice from the user's own samples.** blader/humanizer and unslop both ship
+  it. `eval/build_profile.py` has the function-word machinery; nothing yet points
+  it at the user's writing. Gupta and Ishihara (arXiv 2611.05771, November 2026)
+  found the frontier model with the strongest apparent mimicry also copied
+  sentences from its samples far more than human authors reuse each other's, so
+  the profile needs a verbatim-overlap guard from the start.
+- **A with-and-without benchmark on real model output.** unslop publishes one.
+  This repo's corpus is hand-written and predates most of the tells above.
+- **A second pass from a different model family** (SlopMonster).
+- **Per-family tell lists** that can be rebuilt as models change.
 
 ## Sources
 

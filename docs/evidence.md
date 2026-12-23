@@ -75,9 +75,10 @@ The structural ones remain, and those are the ones this skill fixes.
 ## Limits
 
 None of this establishes undetectability, and nothing could. No commercial API
-was queried from this repo. One vendor reports ~97% accuracy for a classifier
-trained on humanizer output, but that figure describes other tools' output and
-hasn't been tested against this one either way. The models here are small, so
+was queried from this repo. Vendors report 97-99% on commercial humanizer
+output, and one independent study found Pangram 3.2 catching fewer than 4% of
+humanized rewrites; both figures describe other tools' output, and neither has
+been tested against this one. The models here are small, so
 trust direction over absolute values. The sample is 19 documents from one author.
 Set a key and run the gate to get your own number on your own text.
 

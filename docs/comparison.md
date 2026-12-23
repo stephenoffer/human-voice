@@ -25,10 +25,12 @@ rewrite to a model with the priority order attached.
 
 Roughly in order of independently-reported accuracy: Pangram, Originality.ai,
 GPTZero, Copyleaks, Winston AI, Turnitin, Sapling, ZeroGPT, and the zero-shot
-research family (DetectGPT, FastDetectGPT, Binoculars). They fall into three
-groups that behave very differently on rewritten text. Statistical and zero-shot
-detectors move a lot, general trained classifiers move partly, and classifiers
-trained on humanizer output barely move. The table and the numbers are in
+research family (DetectGPT, FastDetectGPT, Binoculars). Statistical and
+zero-shot detectors move a lot under honest rewriting. The trained classifiers
+all shipped new models in late 2026, and their vendors now claim 97-99% on
+humanizer output while one independent study found fewer than 4% of humanized
+rewrites still detectable by Pangram 3.2. The numbers, and why both can be true,
+are in
 [`references/what-detectors-see.md`](../skills/human-voice/references/what-detectors-see.md).
 None is ground truth: reported false-positive rates run from ~0.004% to ~10%
 depending on the tool and the text, and they are systematically worse on

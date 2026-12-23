@@ -30,6 +30,13 @@ built*, not which words it uses.
    detail is more convincing than a dramatic generality. A detail a generic model
    could not have invented is the strongest human signal there is.
 
+Don't run all five on every piece. A draft where every paragraph lurches, spikes,
+wanders and shifts register has a new template, and a reader hears it. Pick the
+two or three the piece needs. sepia, another de-AI skill, caps itself at three to
+five moves per piece for the same reason, and a 2026 study of research
+introductions found that what set the human ones apart was how freely they varied
+their moves, not which moves they used (arXiv 2610.01353).
+
 ## Tells the linter only partly sees (fix these by hand)
 
 - **Cowardly passives.** "It can be seen that…", "The decision was made to…",

@@ -54,7 +54,7 @@ def build_parser():
     t.add_argument("--generate", action="store_true", help="draft new copy from a brief")
     t.add_argument("--register", default=None,
                    help="technical, business, marketing, academic, casual, creative, email, "
-                   "release_notes, ux_microcopy, tutorial, or auto (default auto or .humanvoicerc)")
+                   "release_notes, ux_microcopy, tutorial, agent_report, or auto (default auto or .humanvoicerc)")
     t.add_argument("--depth", choices=("quick", "standard", "full"), default="standard")
     t.add_argument("--dialect", choices=("american", "british"))
     t.add_argument("--context", action="append", metavar="FILE",
@@ -193,6 +193,8 @@ def main(argv=None):
                 log("  missing %s: %s" % (kind, ", ".join(items[:8])))
             for kind, items in sorted(inv["added"].items()):
                 log("  introduced %s: %s" % (kind, ", ".join(items[:8])))
+        for item in inv.get("review", [])[:8]:
+            log("  check (not blocking): %s" % item)
         if inv["placeholders"]:
             log("  placeholders for the author: %s" % ", ".join(inv["placeholders"]))
     return EXIT_ACCEPTED if result["accepted"] else EXIT_NOT_ACCEPTED

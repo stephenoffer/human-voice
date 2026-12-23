@@ -24,6 +24,7 @@ the files, and CI fails if it drifts.
 | [Blog post](../skills/human-voice/examples/casual-before.md) → [after](../skills/human-voice/examples/casual-after.md) | `casual` | 55.0 | 0.0 | Listicle padding and meta-commentary in a blog post |
 | [Cliché metaphors](../skills/human-voice/examples/cliche-metaphor-before.md) → [after](../skills/human-voice/examples/cliche-metaphor-after.md) | `business` | 18.3 | 0.0 | Metaphor frames doing the work of concrete language |
 | [Over-corrected](../skills/human-voice/examples/over-corrected-before.md) → [after](../skills/human-voice/examples/over-corrected-after.md) | `technical` | 22.3 | 0.0 | The anti-AI costume: forced lowercase, slang, fragments |
+| [Agent handoff](../skills/human-voice/examples/agent-report-before.md) → [after](../skills/human-voice/examples/agent-report-after.md) · [notes](../skills/human-voice/examples/agent-report-notes.md) | `agent_report` | 68.0 | 1.7 | A coding agent's handoff that claims more than it checked |
 <!-- examples-table:end -->
 
 Read Modern AI first. Its "before" is what a current model hands you today: no

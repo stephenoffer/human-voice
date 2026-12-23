@@ -159,15 +159,23 @@ def build_feedback(pass_no, max_passes, lint_report, invariant_lines, detector_l
     if truncated:
         msg.append("TRUNCATED: your last response hit the output limit. Return the "
                    "complete text; shorten the audit if you must, never the rewrite.")
-    if invariant_lines:
+    blocking = [line for line in invariant_lines or () if not line.startswith("CHECK")]
+    review = [line for line in invariant_lines or () if line.startswith("CHECK")]
+    if blocking:
         msg.append("Invariant check FAILED. This outranks every style target:\n- "
-                   + "\n- ".join(invariant_lines))
+                   + "\n- ".join(blocking))
+    if review:
+        msg.append("Meaning check, not blocking. Each item is a sentence whose negation, "
+                   "hedge, obligation or direction changed, or a name that appeared or "
+                   "vanished. Fix it, or keep it and say why under Fact-guard review in "
+                   "the audit:\n- " + "\n- ".join(review))
     if lint_report:
         msg.append("Linter on your rewrite:\n```text\n%s\n```" % lint_report.strip())
     if detector_line:
         msg.append("Detector gate: %s" % detector_line)
-    msg.append("Revise in the skill's priority order (shape, rhythm, substance, "
-               "diction) and return the full text again in the same two sections. "
+    msg.append("Revise in the skill's priority order (shape, architecture, substance, "
+               "syntax and rhythm, diction) and return the full text again in the same "
+               "two sections. "
                "Do not grind: if a target cannot move without making the prose "
                "worse, leave it and name it under Residual risk.")
     return "\n\n".join(msg)

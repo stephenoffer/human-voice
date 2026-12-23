@@ -342,13 +342,16 @@ PAIRS = (
     ("casual", "casual", "Listicle padding and meta-commentary in a blog post", None),
     ("cliche-metaphor", "business", "Metaphor frames doing the work of concrete language", None),
     ("over-corrected", "technical", "The anti-AI costume: forced lowercase, slang, fragments", None),
+    ("agent-report", "agent_report", "A coding agent's handoff that claims more than it checked",
+     "agent-report-notes.md"),
 )
 
 
 TITLES = {"modern-ai": "Modern AI", "syntax-signature": "Syntax signature",
           "architecture": "Design doc", "": "Technical report", "marketing": "Landing page",
           "email": "Email", "academic": "Academic", "casual": "Blog post",
-          "cliche-metaphor": "Cliché metaphors", "over-corrected": "Over-corrected"}
+          "cliche-metaphor": "Cliché metaphors", "over-corrected": "Over-corrected",
+          "agent-report": "Agent handoff"}
 
 
 def examples_table():

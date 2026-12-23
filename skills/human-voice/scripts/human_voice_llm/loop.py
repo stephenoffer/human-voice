@@ -113,6 +113,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
     passes, best = [], None
     provider = model_id = None
     stalled = 0
+    reviewed = False  # one round of meaning questions per run
     for n in range(1, max_passes + 1):
         say("pass %d/%d: calling model" % (n, max_passes))
         try:
@@ -145,12 +146,17 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
             inv = invariants.compare("%s\n\n%s" % (text, context or ""), rewrite)
             inv["missing"] = {}
             inv["ok"] = not inv["added"]
+            # A draft is not a sentence-for-sentence copy of its brief, so only
+            # the names it invented are worth a second look.
+            inv["review"] = [r for r in inv["review"]
+                             if r.startswith("proper nouns the source never named")]
         det = _detector_probe(rewrite, max_p_ai) if verify else None
         det_ok = det is None or det.get("clear") is True or det.get("status") == "error"
 
         record = {"pass": n, "score": after["score"], "verdict": after["verdict"],
                   "words": after["words"], "invariants_ok": inv["ok"],
                   "missing": inv["missing"], "added": inv["added"],
+                  "review": inv["review"],
                   "placeholders": inv["placeholders"], "truncated": completion.truncated,
                   "detector": det, "usage": completion.usage}
         passes.append(record)
@@ -161,15 +167,23 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
 
         candidate = {"rewrite": rewrite, "audit": audit, "record": record,
                      "metrics": after, "report": after_report}
-        rank = (not inv["ok"], completion.truncated, not det_ok, after["score"])
+        # Among passes that meet the target, the one with fewer open meaning
+        # questions wins before the lower score does.
+        rank = (not inv["ok"], completion.truncated, not det_ok,
+                after["score"] > target_score, len(inv["review"]), after["score"])
         improved = best is None or rank < best["rank"]
         stalled = 0 if improved else stalled + 1
         if improved:
             best = dict(candidate, rank=rank)
 
-        if (inv["ok"] and not completion.truncated and det_ok
-                and after["score"] <= target_score):
+        acceptable = (inv["ok"] and not completion.truncated and det_ok
+                      and after["score"] <= target_score)
+        # An acceptable pass with open review items gets one round of questions
+        # ("Never store secrets" became "Store secrets"), then is accepted either way.
+        if acceptable and (not inv["review"] or reviewed or n >= max_passes):
             break
+        if acceptable:
+            reviewed = True
         if stalled >= 2:
             say("two passes without improvement; stopping rather than grinding")
             break
@@ -198,7 +212,8 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
         "accepted": accepted, "target_score": target_score,
         "before": before, "after": best["metrics"],
         "rewrite": best["rewrite"], "audit": best["audit"],
-        "invariants": {k: rec[k] for k in ("invariants_ok", "missing", "added", "placeholders")},
+        "invariants": {k: rec[k] for k in ("invariants_ok", "missing", "added", "review",
+                                           "placeholders")},
         "detector": rec["detector"] if verify else "not run",
         "passes": passes, "best_pass": rec["pass"],
     }

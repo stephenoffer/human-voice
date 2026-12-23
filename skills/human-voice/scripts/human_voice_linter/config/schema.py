@@ -28,7 +28,8 @@ _PHRASE_KEYS = (
 # Pattern keys whose value is a list of regex strings.
 _REGEX_LIST_KEYS = (
     "antithesis_patterns", "false_agency_patterns", "negative_listing_patterns",
-    "dramatic_fragmentation_patterns",
+    "dramatic_fragmentation_patterns", "model_tics_patterns", "corrective_hedge_patterns",
+    "agent_narration_patterns",
 )
 
 

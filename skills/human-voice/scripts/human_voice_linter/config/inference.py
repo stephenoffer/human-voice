@@ -102,6 +102,20 @@ CUES: tuple = (
     ("release_notes", 5, re.compile(r"^#{1,3}\s*\[?v?\d+\.\d+", re.MULTILINE), "version heading"),
     ("release_notes", 3, re.compile(r"^\s*[-*]\s+(?:Fixed|Added|Changed|Removed|Deprecated)\b",
                                     re.MULTILINE), "changelog bullets"),
+    # agent_report: what a coding or research agent hands back. A PR or handoff
+    # skeleton, status glyphs, a cited test command, a commit trailer.
+    ("agent_report", 5, re.compile(r"^#{1,6}\s*(?:Test plan|How (?:I|this was) tested"
+                                   r"|Verification|Summary of changes|Changes made)\b",
+                                   re.I | re.M), "PR or handoff section heading"),
+    ("agent_report", 4, re.compile(r"^\s*(?:[-*]\s*)?(?:\u2705|\u274c|\u26a0\ufe0f?|\u2714\ufe0f?)",
+                                   re.M), "status glyph lines", 2),
+    ("agent_report", 3, re.compile(r"\bI (?:changed|updated|refactored|renamed|reproduced"
+                                   r"|couldn't|could not run|did not run|didn't run)\b"),
+     "agent first-person work"),
+    ("agent_report", 4, re.compile(r"`[^`\n]*\b(?:pytest|npm (?:test|run)|make \w+|cargo test"
+                                   r"|go test|tox|ruff|mypy)\b[^`\n]*`"), "test command cited"),
+    ("agent_report", 5, re.compile(r"^Co-Authored-By:|Generated with \[?Claude Code"
+                                   r"|^\s*(?:Fixes|Closes) #\d+", re.I | re.M), "commit or PR trailer"),
     # tutorial: numbered how-to steps, imperative instruction. Weighted heavily
     # because a how-to about software is saturated with systems terms and would
     # otherwise always resolve to `technical`, which is the wrong profile: a

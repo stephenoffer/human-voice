@@ -967,7 +967,7 @@ check("determinism_json_identical", d1 == d2, "JSON output not reproducible")
 # "after" stays in the clean band under its register.
 REGISTER_BY_PREFIX = {"marketing": "marketing", "casual": "casual",
                       "academic": "academic", "email": "email",
-                      "modern-ai": "technical"}
+                      "modern-ai": "technical", "agent-report": "agent_report"}
 for prefix, reg in REGISTER_BY_PREFIX.items():
     bpath = os.path.join(EXAMPLES, "%s-before.md" % prefix)
     apath = os.path.join(EXAMPLES, "%s-after.md" % prefix)

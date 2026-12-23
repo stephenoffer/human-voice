@@ -228,6 +228,12 @@ PATTERN_LIST_CHECKS = (
                      "state the final answer; cut the list of what it isn't"),
     PatternListCheck("dramatic_fragmentation", "dramatic_fragmentation_patterns",
                      "use complete sentences; trust the content over the staccato"),
+    PatternListCheck("model_tics", "model_tics_patterns",
+                     "drop the label and say the thing; a point that matters shows it"),
+    PatternListCheck("corrective_hedge", "corrective_hedge_patterns",
+                     "cut the correction nobody asked for, or say what the evidence does show"),
+    PatternListCheck("agent_narration", "agent_narration_patterns",
+                     "report the outcome and the evidence for it, not the process or the verdict"),
 )
 
 __all__ = [

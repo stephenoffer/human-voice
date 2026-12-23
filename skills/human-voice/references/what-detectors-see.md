@@ -25,24 +25,38 @@ Word choice is downstream of all of it. This is why a pass that swaps `delve` fo
 `explore` changes a detector's verdict so little, and why deleting the section
 headings from a bulleted answer changes it so much.
 
+Read that finding as a fact about the detectors of 2025, not a law about base
+models. A 2026 follow-up trained a probe on base-model output and caught it at an
+AUROC of 0.99984 (Alaktif et al., *Technologies*). Once vendors train on
+base-model text, the gap closes, and the shape-first edit order stays right for a
+different reason: shape is what readers see first.
+
 ## The three detector families, and which ones a rewrite moves
 
 | Family | How it decides | Does honest rewriting move it? |
 |---|---|---|
 | Statistical / zero-shot (DetectGPT, FastDetectGPT, Binoculars, most free web tools) | token-level surprisal and its variance, computed with a proxy model | **Yes, substantially.** These are what "perplexity and burstiness" describes, and rhythm and specificity are the levers. |
-| Trained classifiers, general (GPTZero, Copyleaks, Winston, Turnitin) | supervised model over stylistic and distributional features | **Partly.** Reported accuracy on rewritten text falls well below their accuracy on raw output. |
-| Trained classifiers, hardened against rewriting (Pangram class) | supervised model trained specifically on humanizer output | **Barely.** Published accuracy on humanized text is around 97%. |
+| Trained classifiers (Pangram, GPTZero, Originality, Copyleaks, Turnitin, Sapling, Winston) | supervised models; the 2026 versions label text human, AI-assisted or AI-generated and several flag humanizer output by name | **Depends on whose numbers you read.** Vendors report 97-99% on commercial humanizer output. Independent tests of the same products disagree by an order of magnitude (below). |
 
 Two consequences worth stating plainly.
 
-First, the reported accuracy of the statistical family on rewritten text is low
-enough (GPTZero around 46%, FastDetectGPT around 23%, Binoculars around 7% in one
-vendor's comparison) that a thorough rewrite reliably reads as human to them.
-That is most of what people actually encounter.
+First, the evidence on trained classifiers is a mess, and it is worth saying so
+rather than picking the convenient number. Pangram reports catching AI
+involvement in 98.83% of humanized output across 13 commercial tools (Pangram 4,
+July 2026, vendor figure). An independent study scored Gemini rewrites put
+through Undetectable AI with Pangram 3.2 and found fewer than 4% still
+detectable (Karr et al., arXiv 2608.11256). Both can be true of different text,
+different tools and different model versions. Neither is a promise about yours.
 
-Second, no amount of legitimate rewriting guarantees anything against a
-classifier trained on rewritten text. Anyone promising "undetectable" is either
-testing against the weak family or using tricks. Which brings us to the tricks.
+Second, the products move under you. Pangram 4 shipped in July 2026 and its 4.2
+model card in December. GPTZero 5.0 launched in November, Originality 5.0 that
+month, and Sapling's Delta 1.1 in December. Sapling routes unpinned requests to
+the newest model. A calibration is a fact about one model version, so record the
+version with it. Pangram's 4.2 model card also lists code, markup and Markdown as
+out of scope, so strip a document to prose before you send it.
+
+Anyone promising "undetectable" is testing against one detector on one day, or
+using tricks. Which brings us to the tricks.
 
 ## Why the tricks lose
 
@@ -90,6 +104,22 @@ Against prose a current model actually writes, it is driven by `sentence_shape`
 (23%), `paragraph_uniformity` (14%), and `burstiness` (13%). All shape. The word
 lists catch the text nobody is fooled by anyway.
 
+## Provenance and disclosure
+
+Detection is no longer the only way a reader can learn a model was involved.
+Anthropic announced in August 2026 that Claude's output will carry a watermark
+built on the SynthID-Text approach, and says light editing probably won't remove
+it while a rewrite that replaces every word will. OpenAI has watermarked eligible
+ChatGPT and Codex output in the EU since 2 December 2026. The EU AI Act's
+Article 50 transparency duties apply from August 2026. Wikipedia's WP:LLM policy
+bans LLM-generated article content and names "improve style or flow" as a use
+editors may not make.
+
+None of this changes what the skill does, which is to make writing better. It
+changes what the skill must never do: try to strip a watermark, delete a
+disclosure line, or treat a "human" verdict as permission not to disclose.
+Principle 9 in SKILL.md.
+
 ## The honest claim
 
 The skill's promise is *reads as written by a competent human*, and against the
@@ -97,10 +127,23 @@ statistical and general-classifier families that also means it stops tripping
 them. It is not a guarantee of evasion, cannot be, and any version of this tool
 that promised one would be lying. Detectors also carry false-positive rates that
 land on real people: Liang et al. (2023, *Patterns*) found GPT detectors
-systematically misclassify non-native-English writing as machine-generated. No
-detector is ground truth, in either direction.
+systematically misclassify non-native-English writing as machine-generated.
+Vendors now report near-zero false positives on that paper's essay set, and the
+claim is their own. Run your own calibration on writing you know is human before
+you trust any of them. No detector is ground truth, in either direction.
 
 ## Sources
+
+Added December 2026 (each checked against the primary page):
+
+- Alaktif et al., *Technologies* 14(11):718, 2026: <https://www.mdpi.com/2227-7080/14/11/718>
+- Pangram 4: <https://www.pangram.com/blog/introducing-pangram-4>; Pangram 4.2 model card: <https://www.pangram.com/research/model-card/pangram-4-2>
+- Karr et al., arXiv 2608.11256: <https://arxiv.org/abs/2608.11256>
+- GPTZero 5.0: <https://gptzero.me/news/introducing-gptzero-5>; Originality 5.0: <https://originality.ai/blog/introducing-originality-5-0-and-max>; Sapling detector API: <https://sapling.ai/docs/api/detector/>
+- Anthropic, Claude text watermark: <https://www.anthropic.com/news/claude-text-watermark>; OpenAI, EU text provenance: <https://openai.com/index/eu-text-provenance/>
+- Wikipedia:LLM: <https://en.wikipedia.org/wiki/Wikipedia:LLM>
+
+Earlier:
 
 - "Base Models Look Human To AI Detectors": <https://arxiv.org/abs/2605.19516>
 - Pangram, "How well does Pangram perform on humanizers?":

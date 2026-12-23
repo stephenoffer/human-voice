@@ -4,6 +4,115 @@ All notable changes to the human-voice skill and its linter are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 track `.claude-plugin/plugin.json`.
 
+## [0.10.0]
+
+A December 2026 pass over what changed in the field since September: four
+research sweeps (competing tools, generation research, detection, the newest
+models' tells), with every number this release cites checked against its primary
+page first. Two of the claims the sweeps brought back did not survive that
+check, and several were narrower than first reported. The corrected versions are
+what shipped.
+
+### The fact guard caught less than the README said
+
+The README promised that a rewrite could not quietly change a fact. Four
+rewrites changed one and passed `invariants.compare` anyway: "March 3" became
+"March 4", "47.3 million" became "47.3 billion", a direct quote was paraphrased
+away, and "Never store secrets" lost its "Never". Single digits were dropped
+before the comparison, magnitude words were never read, and quotes and names
+were listed as invariants in SKILL.md without being checked.
+
+An October audit of eleven commercial humanizers found every one of them changed
+or dropped a checkable fact in 35-65% of the documents that had one, quotes most
+often (arXiv 2611.00359). That is this failure, measured across a market.
+
+The guard now blocks on single-digit numbers (list markers and heading step
+numbers excepted), month-and-day dates, magnitudes ("47.3 million" against
+"47.3M" passes, against "47.3 billion" does not), and direct quotes of four or
+more words, lost or invented. A number written out ("three") counts as present.
+A new non-blocking `review` list carries what a regex cannot be sure of: a
+sentence whose wording survived while its negation, hedge, "must" or direction
+("rose"/"fell") changed, and proper nouns that appeared or vanished. In
+`humanize.py`, a pass that would otherwise be accepted with review items open gets
+one round of questions first, and the pass with fewer open items wins. The
+feedback message also stopped calling review items a failure, and its edit order
+now matches the skill's.
+
+Measured on the 29 before/after pairs in the repo, the same four pairs block as
+before. The review list averages about one item a pair, and several are real:
+one rewrite stated a "most likely cause" as the cause, another turned a "must"
+recommendation into a statement of fact, a third introduced "HNSW", which its
+source never names. Merging two mentions of one identifier no longer counts as
+losing it, a false block the new agent example would have hit.
+
+### What agents hand back
+
+A new `agent_report` register covers status reports, PR descriptions, handoffs
+and commit text. SKILL.md gains a section on it, built on one number: in a 2026
+AppWorld study, 75.8% of the failed agent runs that reported a status reported
+success (arXiv 2606.09863). Lead with the outcome scoped to what ran, put the
+evidence beside every completion claim, say what did not run, drop the process
+narration and the status glyphs, end on one decision. A new `agent_narration`
+check catches the narration and stock completion claims ("I've successfully
+fixed", "verified working", "everything is working perfectly").
+`examples/agent-report-*.md` is the worked pair, 68.0 to 1.7, with a claim diff
+that logs the one deliberate weakening: "All tests are now passing!" became
+"`pytest -q` passes" because the same report said the integration suite never
+ran. Register inference recognizes PR skeletons, status glyphs, cited test
+commands and commit trailers. Heading density and bullet ratio get wider bars in
+this register; bold density and the recap close do not.
+
+### The 2026 dialect
+
+The newest models mostly stopped writing em-dashes. Wikipedia now files the dash
+under historical indicators, and one writer counted two in 57,000 words of Opus
+5.5 output. The skill's dash guidance changes to match: the em-dash is a reader's
+tell now, kept rare and never stacked. A document stripped down to commas and
+periods, with a colon wherever a dash stood, reads like the 2026 models that
+write that way. Two new checks score
+the phrase tics with the strongest evidence: `model_tics` ("This matters.", "why
+this matters", "here's the catch", "worth flagging", "looking ahead,") and
+`corrective_hedge` ("does not establish that", "should not be confused with").
+Each pattern fired zero or one time across 1.5 million words of human text before
+it got a weight. Ten stock fiction phrases joined `aidiolect`, "Elara" joined the
+stock names, and the residue check learned Copilot, Claude, Gemini and Grok
+tracking parameters and `PASTE_..._HERE` slots.
+
+Rejected after measurement: "the honest answer is", "genuinely", "the real
+problem", "earns its keep" and "here's what nobody tells you" all fired on the
+human corpus; "production-ready", "fully functional" and "rather than just" fired
+on human READMEs. They stay in the guidance for the human read. A punctuation
+profile metric was dropped because the corpus cannot measure it: its human
+samples carry no parentheses or exclamation marks either.
+
+### Guidance the research moved
+
+Six instructions in SKILL.md changed because a measurement said they should.
+
+- Substance now comes before syntax and rhythm in the edit order. Relevance and
+  information density were among the strongest predictors of a slop label
+  (Shaib et al.), and every substance edit undoes rhythm work done before it.
+- On the author's own writing, fix spans rather than redrafting. LLM rewrites cut
+  the variance of writing complexity by 21-50% (Sourati et al., *Nature Human
+  Behaviour*). The audit gains an `Edited:` line.
+- Passive voice is no longer something to cut in general. GPT-4o used agentless
+  passives at about half the human rate (Reinhart et al., *PNAS*).
+- Generate mode uses the craft moves the piece needs rather than all of them.
+- Principle 9, disclose, don't disguise: never remove an AI-disclosure line or
+  try to defeat a watermark, honor disclosure law and venue bans (EU AI Act
+  Article 50, Wikipedia's WP:LLM).
+- Detector claims are rewritten. "Classifiers trained on humanizer output barely
+  move" is retired: vendors claim 97-99%, and an independent study found Pangram
+  3.2 catching under 4% of humanized rewrites. Calibrations record the detector's
+  model version, since every major vendor shipped a new one in late 2026.
+
+`references/competitive-landscape.md` has the December survey as section 12:
+ten competing skills with verified star counts (blader/humanizer leads at
+83,870), what each does that this one did not, what was adopted and what was
+not. The largest gaps left are a voice profile built from the user's own
+writing, a with-and-without benchmark on real model output, and a second pass
+from a different model family.
+
 ## [0.9.0]
 
 ### Docs you can start from

@@ -41,6 +41,14 @@ you would never use an em dash. The contortion is as visible as the dash was.
 - BAD → "The result, which surprised us, and this is the part that matters, held."
 - GOOD → "The result surprised us, and it held."
 
+**A colon for every dash.** Trading each em-dash for a colon. The newest models
+already do this on their own: one vendor's drafting study counted 9.6 colons per
+1,000 words in AI drafts against 3.8 in the human originals. A rewrite that swaps
+dashes for colons lands on the 2026 model's profile.
+
+- BAD → "The fix: restart the pod. The cause: a leaked lock. The lesson: watch the lock count."
+- GOOD → "Restarting the pod fixed it. The cause was a leaked lock, so watch the lock count."
+
 **Sprinkled slang.** "lol", "honestly", "it's giving", "load-bearing" dropped in
 to season otherwise formal prose. One borrowed word does not buy a casual voice;
 it just clashes with the register around it.

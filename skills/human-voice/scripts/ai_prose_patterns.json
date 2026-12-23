@@ -1,12 +1,12 @@
 {
-  "version": "0.9.0",
-  "updated": "2026-09-08",
+  "version": "0.10.0",
+  "updated": "2026-12-23",
   "_notes": [
     "Lexical lists are a FLOOR, not proof. Banned-word lists age: the PubMed study (arXiv 2406.07016) measured a ~25x jump in 'delves' in 2024 abstracts, and writers have since learned to avoid it. A hit raises suspicion; it never proves AI authorship, and a clean lexical pass never proves human authorship.",
     "Seeded from the PubMed excess-vocabulary study (arXiv 2406.07016: 280 excess style words, ~66% verbs, ~18% adjectives) plus curated practitioner lists. Edit freely; the linter reads only this file for word lists.",
     "Each lexical entry maps a tell to a suggested fix. null means 'usually cut the word entirely'. A value may also be an object {\"suggestion\": \"...\"} for forward-compatibility.",
     "Rotate stale tells over time: 'delve' spiked in 2024 then faded as writers learned to avoid it. Treat lexical hits as a floor and refresh this list as the model generation changes.",
-    "The em-dash is treated as a strong tell, not a moderate one: em_dash_per_1k_words is low (1.5; AI uses the em-dash at 2-5x the human rate per Pangram Labs) and category_weights.em_dash is high (2.0). Replace nearly all em-dashes outside the creative register; creative already mutes em_dash + dash_style. The --fix autofixer rewrites em-dashes (and ASCII '--', spaced hyphens, non-numeric en-dashes) to commas and strips decorative emoji, except in creative (dashes + emoji kept) and casual (emoji kept).",
+    "The em-dash is treated as a strong tell, not a moderate one: em_dash_per_1k_words is low (1.5; the 2024-25 models used the em-dash at 2-5x the human rate per Pangram Labs; the newest models use it below the human rate, but readers still cite it) and category_weights.em_dash is high (2.0). Keep em-dashes rare outside the creative register and vary what replaces them; creative already mutes em_dash + dash_style. The --fix autofixer rewrites em-dashes (and ASCII '--', spaced hyphens, non-numeric en-dashes) to commas and strips decorative emoji, except in creative (dashes + emoji kept) and casual (emoji kept).",
     "v0.4.0 retiered weights by what readers CITE as a tell, not what a scanner MATCHES (the ~90k-post Reddit study found these diverge). New Tier-A categories (sycophancy, aidiolect phrases, raised antithesis/bold_bullets) and structural checks (five_paragraph_shape, hypophora, superlative_creep, svo_monotony, name_selection, over_correction). Generic high-match/low-cited diction moved to soft_filler (weight 0.5) and transitions lowered to 0.5. See references/cited-vs-matched.md."
   ],
   "_filler_note": "Hard filler — distinctive AI diction that readers cite. Generic-but-human formal words that match often yet are rarely cited as a tell (comprehensive, robust, crucial, nuanced, utilize, navigate) live in soft_filler at a lower weight. See references/cited-vs-matched.md.",
@@ -586,7 +586,17 @@
     "in connection with",
     "in association with",
     "widely associated with",
-    "closely associated with"
+    "closely associated with",
+    "heart hammered against",
+    "heart hammering against",
+    "voice dropping an octave",
+    "voice dropped an octave",
+    "like a held breath",
+    "mouth went dry",
+    "turned his head a fraction",
+    "turned her head a fraction",
+    "a breath she didn't know she was holding",
+    "a breath he didn't know he was holding"
   ],
   "_cliche_metaphor_note": "Domain-agnostic metaphor frames an LLM reaches for regardless of topic (construction, nature, travel, depth). Matched as phrases, not bare words, to avoid flagging legitimate literal uses ('the foundation of the house'). Suggest literal language or a domain-specific comparison.",
   "cliche_metaphor": [
@@ -897,6 +907,41 @@
     "[.?!]\\s+(?:Not|No|Never|Nothing|None)\\.\\s+(?:Not|No|Never|Nothing|None)\\.",
     "\\b(?:And|But|Because|So)\\s+\\w{1,12}\\.\\s+(?:And|But|Because|So)\\s+\\w{1,12}\\."
   ],
+  "_model_tics_note": "Phrase tics measured at many times the human rate in the 2025-26 model generation and rare in human text: the salience flag ('this matters' and 'why _ matters' at 116x and 92x the human rate in Claude Opus 5.5, Graphite, Oct 2026), the signpost reveal ('here's the catch'), 'worth flagging', 'looking ahead,'. Each pattern fired at most once across 1.5M words of human text (eval/corpus/human, esl_formal, the stdlib docstrings, 1.37M words of Homebrew READMEs). Tics that people also write at a real rate ('the honest answer is', 'genuinely', 'the real problem', 'earns its keep') are NOT here: they fired on the human corpus, so they stay in the guidance for the human read. See references/ai-tells.md, 2026 tells.",
+  "model_tics_patterns": [
+    "(?:^|(?<=[.!?]\\s)|(?<=\\n))(?:this|that|it) (?:really |actually )?matters\\.",
+    "\\bwhy (?:this|that|it) (?:really |actually )?matters\\b",
+    "\\bhere'?s the (?:part|catch|kicker|twist) (?:that|where|nobody|no one)\\b",
+    "\\bhere'?s the (?:catch|kicker|twist)\\s*[:.!]",
+    "\\bworth (?:flagging|stating plainly|calling out|saying out loud|being explicit about)\\b",
+    "\\blooking ahead,",
+    "\\bis the (?:real |big )?unlock\\b",
+    "\\bhonest caveat\\b"
+  ],
+  "_corrective_hedge_note": "The unrequested corrective hedge: the 2026 GPT-generation habit of correcting a misreading nobody made ('does not establish that', 'should not be confused with', 'should be treated as X rather than Y'). Wikipedia's Signs of AI writing gives these hedging disclaimers their own 'mid-2026-present' subsection; Graphite measured 'does not establish' at 275x more frequent in GPT-6 Astra than in Opus 5.5. Zero hits across 1.5M words of human text once 'rather than just/only' (11 Homebrew hits) was left out.",
+  "corrective_hedge_patterns": [
+    "\\b(?:does|do|did) not (?:by itself |on its own |alone |necessarily )?establish (?:that|whether)\\b",
+    "\\bavailable (?:information|evidence|sources|records) (?:does|do) not\\b",
+    "\\bshould not be confused with\\b",
+    "\\bshould be (?:distinguished|kept distinct) from\\b",
+    "\\bshould be (?:understood|treated|read|seen|regarded) as\\b[^.\\n]{0,80}\\brather than\\b",
+    "\\brather than (?:merely|simply)\\b",
+    "\\bnot (?:merely|simply) (?:a|an|the|as)\\b",
+    "\\bis best (?:understood|read|seen|described) as\\b"
+  ],
+  "_agent_narration_note": "What a coding or research agent leaves in its handoff: narration of its own process ('let me take a look', 'now let me'), and completion claims stated as fact rather than shown ('I've successfully...', 'verified working', 'all issues have been fixed'). in a 2026 AppWorld study, 75.8% of the failed agent runs that reported a status reported success (arXiv 2606.09863), so a completion claim with no evidence beside it is the thing a reader learns to distrust. Zero hits across 1.5M words of human text. 'production-ready', 'fully functional' and 'would you like me to' were measured and left out: they fired on human READMEs and a human email.",
+  "agent_narration_patterns": [
+    "\\blet me (?:take a look|have a look|look into|investigate|dig into|examine|start by|now)\\b",
+    "\\bnow let me\\b",
+    "\\bi'?ll (?:now|go ahead and|start by)\\b",
+    "\\b(?:i(?:'ve| have) (?:now )?)?successfully (?:implemented|completed|updated|fixed|created|added|refactored|deployed|resolved|integrated|migrated)\\b",
+    "\\bi(?:'ve| have) (?:now )?successfully\\b(?! (?:implemented|completed|updated|fixed|created|added|refactored|deployed|resolved|integrated|migrated)\\b)",
+    "\\bverified (?:and )?working\\b",
+    "\\beverything (?:is |should be )?(?:now )?working (?:perfectly|correctly|as expected)\\b",
+    "\\bworks perfectly\\b",
+    "\\ball (?:issues|problems|bugs|errors) (?:have been |are )?(?:now )?(?:fixed|resolved|addressed)\\b",
+    "\\bwhile (?:preserving|maintaining|keeping) (?:the )?(?:original|existing|same) (?:meaning|functionality|behaviou?r|semantics|intent)\\b"
+  ],
   "narrator_distance": [
     "nobody designed",
     "no one designed",
@@ -1029,6 +1074,14 @@
       "essay_shape",
       "assistant_format_ok",
       "templated_lists_ok"
+    ],
+    "agent_report": [
+      "contractions",
+      "you_address",
+      "fragments",
+      "name_signal",
+      "templated_lists_ok",
+      "fixed_sections_ok"
     ]
   },
   "_muted_checks_note": "Maps a register-mute token to the check categories it silences. Rhythm checks (burstiness, sentence_shape) are deliberately absent from every token: they fire only on LOW variance, and no genre is served by a metronome. 'fragments' silences only the over-correction check that reads staccato as a costume. Two tokens (cleft_ok, long_sentences_ok) were retired in favour of register_thresholds: switching a check off threw away the signal above the register's genuine tolerance, and it cost two of the three misses on the modern-AI eval class.",
@@ -1453,7 +1506,10 @@
     "quote_style": 0.5,
     "restatement": 1.5,
     "section_balance": 1.5,
-    "depth_drift": 1.0
+    "depth_drift": 1.0,
+    "model_tics": 1.0,
+    "corrective_hedge": 1.0,
+    "agent_narration": 1.5
   },
   "_score_bands_note": "Upper-exclusive verdict bands for the floor score (weighted tells / 1k words). score < clean reads clean; < watch is worth a look; at/above watch is a strong floor signal (the open-ended top band uses a large threshold). A FLOOR only — never ground truth.",
   "score_bands": {
@@ -1482,6 +1538,10 @@
     },
     "tutorial": {
       "depth_expert_per_100": 2.0
+    },
+    "agent_report": {
+      "headings_per_1k_words": 2.0,
+      "bullet_line_ratio": 1.5
     }
   }
 }

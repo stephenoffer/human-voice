@@ -434,6 +434,18 @@ none of them business or academic prose.
   change: `m07_casual_blog.md` and `m12_casual_review.md` are now caught, and only
   `m09_creative_scene.md` still clears. Independently authored samples remain the
   highest-value contribution this directory could receive.
+- **The corpus predates the 2026 dialect.** The three phrase checks added in
+  v0.10 (`model_tics`, `corrective_hedge`, `agent_narration`) fire on at most one
+  file per AI class here, because the corpus was written in September 2026 and the
+  tells they target were measured later, on models the corpus does not imitate.
+  So their evidence is external (Graphite's per-model counts, Wikipedia's catalog,
+  an AppWorld agent study) plus a sweep showing each pattern at zero or one hit
+  across 1.5 million words of human text: `eval/corpus/human/`, `esl_formal/`, the
+  stdlib docstrings, and 1.37 million words of Homebrew READMEs. No eval number
+  moved, and none should be read as validating them. The same corpus cannot test
+  the "punctuation poverty" of 2026 models either, because its human samples carry
+  no parentheses or exclamation marks. `agent_report` has one example pair and no
+  corpus class.
 - **No sample of real production text from a model.** `eval/human_baseline.py`
   now supplies an independent human negative set (stdlib docstrings, see above),
   but there is still no sample of real unedited model output across many prompts

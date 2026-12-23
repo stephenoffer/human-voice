@@ -27,9 +27,12 @@ them, because that is just how people write.
 | Sycophancy ("great question!", reflexive "you're absolutely right") | high | no word list |
 | Saying nothing at length (fluent but empty) | high | no word list |
 
-The em dash is the single most-cited tell. AI uses it at two to five times the
-human rate (Pangram Labs). That is why it sits at the top of the weight table and
-why the autofixer rewrites it everywhere outside `creative`.
+The em dash is the single most-cited tell. The 2024-25 models used it at two to
+five times the human rate (Pangram Labs), which is why it sits at the top of the
+weight table and why the autofixer rewrites it everywhere outside `creative`. The
+newest models have since dropped below the human rate, but readers still cite
+it, so the weight stays; what changed is the advice around it (SKILL.md,
+principle 2).
 
 Two of the top tells, sycophancy and saying-nothing-at-length, can never be
 caught by a vocabulary list. You have to read for them. The linter flags the

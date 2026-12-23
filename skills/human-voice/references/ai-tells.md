@@ -266,6 +266,56 @@ repetition there is disproportionately visible.
 of the design of the interface". Make one of the nouns the verb: "simplifying the
 interface cut the design work."
 
+## 2c. The 2026 dialect (the newest models, after the em-dash)
+
+The models in use at the end of 2026 mostly stopped writing em-dashes and kept
+everything else. Their tells differ by family (65% of the tells Graphite measured
+across nine models belong to one family) and change between versions, so learn
+the move rather than the phrase. Each entry says whether the linter scores it.
+
+**The salience flag** (linter: `model_tics`). A sentence that announces a point
+matters instead of showing why. "This matters" and "why _ matters" ran at 116 and
+92 times the human rate in Claude Opus 5.5.
+
+- BAD → "The cache key now includes the tenant. This matters. Before, one
+  customer's cached response could reach another."
+- GOOD → "The cache key now includes the tenant, so one customer's cached response
+  can no longer reach another." If the draft never says why, cut the flag and ask
+  for the reason; don't supply one.
+
+**The signpost reveal** (linter: `model_tics`). "Here's the catch:", "Here's the
+part that…", "worth flagging", "Looking ahead,". Staging before the content.
+
+- BAD → "Here's the catch: the index only helps reads."
+- GOOD → "The index only helps reads."
+
+**The corrective hedge** (linter: `corrective_hedge`). Correcting a misreading
+nobody made: "does not establish that", "should not be confused with", "should be
+treated as X rather than Y", "rather than merely". Wikipedia's catalog gives it a
+subsection of its own from mid-2026.
+
+- BAD → "The survey does not establish that remote teams are less productive; it
+  should be treated as a measure of reported satisfaction rather than output."
+- GOOD → "The survey measured reported satisfaction, not output."
+
+**Candor labels and intensifiers** (by eye; not scored). "The honest answer is",
+"Honest caveat:", "genuinely", "the real problem". People use every one of these,
+and the linter's measurement found them in this repo's human samples, so the
+habit is the tell, not the phrase. Cut the label where it does nothing.
+
+- BAD → "The honest answer is that we underestimated it. It was genuinely hard."
+- GOOD → "We underestimated it. It was hard."
+
+**Punctuation poverty** (by eye; not scored). A long document with almost no
+parentheses, semicolons or exclamation marks, commas below a person's rate, and a
+colon wherever a dash would have gone. One vendor's drafting study counted colons
+at 9.6 per 1,000 words in AI drafts against 3.8 in the human originals. Vary the
+marks the way a person does; an aside in parentheses is not a tell.
+
+**The closing offer** (by eye; `chatbot_scaffold` catches "let me know if you").
+"Want me to…?", "If you'd like, I can…", or a menu of next steps. End on the last
+real point, or one question that needs an answer.
+
 ## 3. Diction
 
 The shallowest layer. Fix last. A swap that leaves the sentence vague is not an
@@ -495,17 +545,18 @@ universal-core: wrong in every register.
 
 ### Dashes: use the right mark, and stay consistent
 
-Three marks, three jobs. Mixing them up, or overusing the em-dash, is one of the
-loudest AI tells.
+Three marks, three jobs. Mixing them up is a drift tell. Overusing the em-dash
+is the tell readers still name first, even though the newest models have mostly
+stopped doing it (see 2c).
 
 - **Hyphen `-`** joins compound modifiers only: *well-known*, *state-of-the-art*,
   *read-only*. It is never a sentence connector.
 - **En-dash `–`** is for ranges and spans: *10–20 requests*, *2024–25*,
   *pages 30–34*. Not a pause in a sentence.
-- **Em-dash `—`** is one of the loudest AI tells. Outside the `creative`
-  register, replace nearly all of them with a comma, period, colon, or
-  parentheses. *Vary* the mark so you don't trade the dash signature for a
-  uniform comma signature. A paired aside becomes an appositive
+- **Em-dash `—`** is what readers still cite first, so outside the `creative`
+  register keep it rare: a short piece wants one at most. Replace the rest with a
+  comma, period, parentheses, or a colon now and then. *Vary* the mark so you
+  don't trade the dash signature for a uniform comma or colon signature. A paired aside becomes an appositive
   (`result — which surprised us — held` → `result, which surprised us, held`); a
   single dash usually wants a period or a colon. Reserve the em-dash for
   `creative`, where wide cadence is the genre's tool. The `--fix` autofixer
@@ -522,8 +573,8 @@ Hard rules:
 - **Pick one em-dash spacing and hold it.** American style sets it tight
   (`risk—we`); journalistic/British style spaces it (`risk — we`). Either is
   fine; mixing both in one document is a drift tell.
-- **Em-dash overuse is the headline tell.** Two or more dashed asides in a short
-  passage reads as machine cadence even when each is grammatical.
+- **Em-dash overuse is the tell readers name first.** Two or more dashed asides
+  in a short passage reads as machine cadence even when each is grammatical.
   - BAD → "The result — which surprised us — held up — mostly — under load."
   - GOOD → "The result surprised us. It held up under load, mostly."
 
@@ -662,11 +713,12 @@ is ground truth; all have real false-positive rates.
   (adversarially-trained detector). The same causes drive them: low perplexity,
   low burstiness, predictable n-grams, all of which genuine specificity and varied
   rhythm address honestly.
-- **Watermarking**: a provider-side bias in the token distribution. It is
-  provider-dependent and we do not try to strip it. Note that rewriting and
-  paraphrasing *do* weaken many statistical watermarks as a side effect, but
-  that is not our goal, and it is not something a humanization pass should
-  optimize for.
+- **Watermarking**: a provider-side bias in the token distribution. Anthropic
+  announced one for Claude's output in August 2026, and OpenAI has applied one to
+  ChatGPT and Codex output in the EU since December 2026. We never try to strip
+  it. Rewriting does weaken statistical watermarks as a side effect; that is not
+  our goal and a humanization pass must never optimize for it (SKILL.md,
+  principle 9).
 - **Trained classifiers** (Originality.ai, Copyleaks, Turnitin): fine-tuned
   transformers plus stylometric and n-gram features. Addressed by the phrase,
   n-gram, and TTR checks. These carry the documented ESL false-positive bias
@@ -676,7 +728,8 @@ is ground truth; all have real false-positive rates.
   profile, opener-entropy, and uniform-opener checks.
 - **Pangram Labs**: a trained classifier whose published work also gives us
   hard frequency data on the *causes*. It measured the em dash at two to five
-  times the human rate (the single most-cited tell) and quantified phrase
+  times the human rate in the 2024-25 models (the newest models have since
+  dropped below the human rate; see 2c) and quantified phrase
   overuse against a human baseline: *as a poignant* ~49,000x, *as a powerful
   reminder* ~43,000x, *faced numerous challenges* ~30,000x, *the complex
   interplay* ~21,000x, *vibrant tapestry* ~17,000x, *in the ever-evolving*

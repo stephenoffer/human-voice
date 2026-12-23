@@ -73,7 +73,8 @@ PAIR_REGISTER = {"academic": "academic", "casual": "casual", "email": "email",
                  "marketing": "marketing", "modern-ai": "technical",
                  "syntax-signature": "technical",
                  "architecture": "technical",
-                 "cliche-metaphor": "technical", "over-corrected": "technical"}
+                 "cliche-metaphor": "technical", "over-corrected": "technical",
+                 "agent-report": "agent_report"}
 
 
 def example_pairs():

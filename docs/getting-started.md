@@ -111,8 +111,10 @@ choose and checks every pass.
    ```
 
    `--context` is where specifics come from. The rewrite may use any fact in
-   those files. A number, link or citation found in neither the draft nor the
-   context fails the fact check, and that pass isn't accepted.
+   those files. A number, date, quote, link or citation found in neither the
+   draft nor the context fails the fact check, and that pass isn't accepted.
+   Lines starting `check (not blocking)` are sentences whose "not", "may" or
+   direction changed, or names that appeared or vanished. Read each one.
 
 ## C. As a CI gate
 

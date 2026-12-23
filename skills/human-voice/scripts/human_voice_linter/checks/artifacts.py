@@ -27,7 +27,8 @@ LLM_ARTIFACT_RES = (
      "Perplexity upload residue: delete it"),
     (re.compile(r":::writing\b"),
      "model block marker: delete it"),
-    (re.compile(r"utm_source=(?:chatgpt|openai|perplexity)[\w.]*", re.I),
+    (re.compile(r"utm_source=(?:chatgpt|openai|perplexity|copilot|claude|gemini|grok)[\w.]*"
+                r"|\breferrer=grok\.com", re.I),
      "tracking parameter added by the chat product: strip it from the URL"),
     (re.compile(r"【[^】]{0,80}】"),
      "lenticular-bracket citation residue: delete it"),
@@ -38,7 +39,8 @@ LLM_ARTIFACT_RES = (
     # two-word slot name.
     (re.compile(r"\[(?:INSERT[\w ]*|Insert\s+\w+|Your\s+\w+"
                 r"|(?:Company|Client|Product|Customer|Recipient|Sender|Full)\s+Name"
-                r"|Name\s+of\s+\w+|PLACEHOLDER\w*)[^\]\n]{0,40}\]"),
+                r"|Name\s+of\s+\w+|PLACEHOLDER\w*)[^\]\n]{0,40}\]"
+                r"|\b(?:PASTE|INSERT|ADD|PUT)_[A-Z0-9_]+_HERE\b"),
      "unfilled template placeholder: fill it or cut the sentence"),
 )
 

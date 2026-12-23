@@ -28,8 +28,10 @@ all, and it still reads machine-made, because its sentences all land in the same
 length band and its documents come out shaped like chat answers.
 
 **human-voice** goes after the tells that survive a good model: shape and rhythm
-first, substance next, word choice last. Every number, link, code span and
-citation gets checked against your source, so a rewrite can't quietly change a fact. It runs in
+first, substance next, word choice last. Every number, date, quote, link, code
+span and citation gets checked against your source, and a dropped "not" or "may"
+gets flagged, so a rewrite can't quietly change a fact. It covers what coding
+agents hand back too: status reports, PR descriptions, handoffs. It runs in
 Claude Code, Codex, Cursor, Copilot, Gemini CLI and four more agents, or against
 any major model through a plain API key.
 
@@ -231,8 +233,8 @@ reviewer will ask, and holds one depth throughout. A claim that appears in only
 one place is never deleted without asking you first.
 
 Genre comes first too. A technical report stays professional and a landing page
-talks to "you". Ten register profiles share one core of tells that get fixed
-everywhere.
+talks to "you", and an agent's handoff leads with what ran. Eleven register
+profiles share one core of tells that get fixed everywhere.
 
 </details>
 
@@ -261,7 +263,7 @@ Three kinds of tool get lumped together here. None of them does this job.
 |---|:-:|:-:|:-:|:-:|
 | Rewrites the text | ✓ | ✓ | ✗ | ✗ |
 | Fixes structure and rhythm, not just words | ✓ | ◐ | ✗ | ✗ |
-| Proves numbers, links and citations survived | ✓ | ✗ | ✗ | ✗ |
+| Proves numbers, quotes, links and citations survived | ✓ | ✗ | ✗ | ✗ |
 | Marks a missing fact instead of inventing one | ✓ | ✗ | ✗ | ✗ |
 | Never uses homoglyphs, typos or synonym mangling | ✓ | ◐ | ✓ | ✓ |
 | Writes to the genre: docs, marketing, email, fiction | ✓ | ◐ | ◐ | ✗ |
@@ -285,7 +287,7 @@ sell. It makes the prose better, which is the only version of the goal that last
 
 **Prose linters nitpick sentences.** proselint, write-good, Vale and Hemingway
 catch weak words and long sentences. None has a theory of what gives a model
-away, and none rewrites. human-voice ships a linter too (68 checks, zero
+away, and none rewrites. human-voice ships a linter too (71 checks, zero
 dependencies, ready for CI), but the linter is the floor, not the product.
 
 **Detectors only judge.** They can't fix anything, and they misfire on careful

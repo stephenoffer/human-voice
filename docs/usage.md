@@ -22,7 +22,7 @@ text and from what you asked for.
 
 | Mode | When | What happens |
 |---|---|---|
-| `fix` (default) | you hand it a file or pasted prose | rewrites the draft and keeps every invariant: numbers, code, links, citations, defined terms |
+| `fix` (default) | you hand it a file or pasted prose | rewrites the draft and keeps every invariant: numbers, dates, quotes, code, links, citations, defined terms |
 | `generate` | you hand it a brief, or say "write" or "draft" | writes new copy that reads human from the first pass, then runs the same critique loop on it |
 
 A file gets edited in place only once the rewrite passes, and only if git tracks
@@ -45,6 +45,7 @@ core of tells in every one of them, and flexes the rest.
 | `release_notes` | terse, user-facing, past tense | fragments, bulleted changes |
 | `ux_microcopy` | minimal and plain | dropped articles, extreme brevity |
 | `tutorial` | instructional, second person | imperatives, numbered steps |
+| `agent_report` | an agent's handoff, outcome first | "I", the repo's PR template headings, fragments in lists |
 
 The universal core holds everywhere: vacuity, fabrication, the rule-of-three
 reflex, bold-bullet listicles, puffery, vague attribution, flat rhythm,
@@ -84,7 +85,7 @@ fights the task" in [SKILL.md](../skills/human-voice/SKILL.md).
 
 ## The linter
 
-`detect_ai_prose.py` is the deterministic floor: 68 checks and no dependencies.
+`detect_ai_prose.py` is the deterministic floor: 71 checks and no dependencies.
 It needs no model and no network.
 
 ```bash

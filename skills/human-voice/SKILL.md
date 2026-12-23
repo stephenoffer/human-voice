@@ -1,11 +1,11 @@
 ---
 name: human-voice
-description: Use when generating or rewriting reports, documentation, or any prose so it does not read as AI-written. Removes hedging, em-dash overuse, filler ("delve", "leverage", "seamless"), rule-of-three padding, bold-bullet listicles, meta-commentary, sycophancy, and vacuity, without altering facts, numbers, code, or citations. Accepts a file path or pasted text. Trigger when prose "sounds like AI" or "sounds like ChatGPT", when humanizing or de-slopping a draft, when a report, email, README or landing page reads robotic, or when drafting copy that should read human from the start. Not for translation, summarization, or grammar-only fixes.
+description: Use when generating or rewriting reports, documentation, or any prose so it does not read as AI-written. Removes hedging, em-dash overuse, filler ("delve", "leverage", "seamless"), rule-of-three padding, bold-bullet listicles, meta-commentary, sycophancy, and vacuity, without altering facts, numbers, code, or citations. Accepts a file path or pasted text. Trigger when prose "sounds like AI" or "sounds like ChatGPT", when humanizing or de-slopping a draft, when a report, email, README, landing page, agent status report or PR description reads robotic, or when drafting copy that should read human from the start. Not for translation, summarization, or grammar-only fixes.
 license: MIT
 compatibility: Model-agnostic Agent Skill. Works in any agent that loads SKILL.md (Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, Windsurf, Cline, opencode). The optional linter needs Python 3.8+ and no packages or network.
 metadata:
-  argument-hint: "<file-path | pasted-text> [fix|generate] [register: technical|business|marketing|academic|casual|creative]"
-  version: "0.9.0"
+  argument-hint: "<file-path | pasted-text> [fix|generate] [register: technical|business|marketing|academic|casual|creative|email|agent_report]"
+  version: "0.10.0"
 ---
 
 # Human Voice: de-AI-ify reports and docs
@@ -27,14 +27,19 @@ they are not equally loud:
    back as the summary, one section runs four hundred words while three hold a
    sentence each, and the depth swings from a p99 to "in simple terms, a cache
    is". No sentence is wrong, so a sentence-level pass never sees it.
-3. **Rhythm**: sentences collapsed into the 12-26 word band with no short
-   punches and no long runs; paragraphs all the same size.
-4. **Substance**: vacuity, restatement, meta-commentary, fabricated
+3. **Substance**: vacuity, restatement, meta-commentary, fabricated
    specificity, a survey where a verdict belongs.
+4. **Syntax and rhythm**: the constructions a current model stacks (clefts,
+   ", making it…" tails, corrective hedges), and sentences collapsed into the
+   12-26 word band with paragraphs all the same size.
 5. **Diction**: delve, leverage, seamless. Real, and least important.
 
 Fix them in that order. A pass that starts at 5 ships text that is still
-obviously machine-written, which is most of what "humanizer" tools do.
+obviously machine-written, which is most of what "humanizer" tools do. Substance
+comes before rhythm for two reasons. Relevance and information density were among
+the strongest predictors of whether annotators called a text slop (Shaib et al.
+2025). And every substance edit rewrites sentences, so rhythm tuned before it
+gets undone.
 
 It draws on the same ideas as the public linters (proselint, write-good, Vale)
 but goes past them on shape, substance, stance, and consistency, which no word
@@ -72,11 +77,16 @@ specificity, and fix diction last.
 
 **Which detectors a rewrite actually moves.** The statistical family
 (FastDetectGPT, Binoculars, most free web tools) computes token surprisal, and
-rhythm plus specificity move it a long way. General trained classifiers (GPTZero,
-Copyleaks, Winston, Turnitin) move partly. Classifiers trained specifically on
-humanizer output do not move much, at around 97% accuracy on rewritten text. Say
-this plainly when asked: the skill makes text read human, which stops most
-detectors, and no honest method guarantees evasion of the hardened ones.
+rhythm plus specificity move it a long way. The trained classifiers (Pangram,
+GPTZero, Originality, Copyleaks, Turnitin, Sapling) shipped new models in late
+2026 that label text human, AI-assisted or AI-generated, and several now flag
+humanizer output by name. Their vendors report 97-99% on commercial humanizers;
+independent tests of the same products range from almost nothing missed to most
+rewrites missed. Say this plainly when asked: the skill makes text read human,
+and no honest method guarantees anything against a given detector. Base models
+reading human is not a law either: one 2026 follow-up caught base-model text
+easily once a probe was trained on it. Expect that gap to close.
+Details and sources: [`references/what-detectors-see.md`](references/what-detectors-see.md).
 
 **Why the evasion tricks lose on their own terms.** The vendor with the strongest
 published numbers reports that *the more fluent a humanizer's output, the more
@@ -111,21 +121,25 @@ rationale and the weight tiers: [`references/cited-vs-matched.md`](references/ci
    order: strip the assistant shape (heading/bullet/bold density, the recap
    section) → fix the architecture (merge restated points, weigh sections by what
    the reader needs, hold one depth throughout, never cutting a distinct claim
-   without the author's approval) → delete vacuous sentences → fix the sentence-length *distribution*,
-   not just its variance → dismantle rule-of-three and bold-bullet templates →
-   cut meta-commentary → *then* fix diction. Diction is last and least. This
-   order is not a preference; it is what the measurement says (see What
-   detectors actually see).
+   without the author's approval) → fix the substance (delete vacuous sentences,
+   cut meta-commentary, commit to the verdict) → dismantle the syntactic and
+   rule-of-three templates → fix the sentence-length *distribution*, not just its
+   variance → *then* fix diction. Diction is last and least. This order is not a
+   preference; it is what the measurement says (see What detectors actually see),
+   and each step rewrites the sentences the next one tunes.
 2. **Aim for natural variance, not a new banned-token list.** A tricolon, a
    "however", a semicolon are all fine in moderation. Eliminating every one
    creates a *different* uniform signature that also reads as machine. Target
    burstiness (mix short and long sentences) and the accurate less-expected
-   word, not zero-of-everything. **The em-dash is the exception:** outside the
-   `creative` register, treat it as a strong tell and replace nearly all of
-   them. The trick that keeps this from becoming its own uniform signature is to
-   *vary the replacement*. A comma here, a period there, a colon or parentheses
-   or an outright restructure elsewhere, so the rhythm stays bursty even as the
-   dashes go. The linter holds you to this: a document with an unusual semicolon
+   word, not zero-of-everything. **The em-dash is now a reader's tell more
+   than a model's.** Current flagship models use it *below* the human rate, and
+   Wikipedia's Signs of AI writing now files it under historical indicators
+   (2022 to September 2026), but readers still cite it. So outside `creative` keep it rare (the linter fires at three
+   or more, above 1.5 per 1,000 words) and never stack it. What a 2026 model
+   does instead is write with too little punctuation: few commas, almost no
+   parentheses, semicolons or exclamation marks, and a colon wherever a dash
+   would go. Vary the marks, and never strip a document down to commas and
+   periods. The linter holds you to this: a document with an unusual semicolon
    rate and not one dash anywhere fires `over_correction`, because swapping every
    dash for the same substitute installs a fresh uniform signature in place of the
    old one. Emoji are not human in most registers either; cut them.
@@ -165,6 +179,16 @@ rationale and the weight tiers: [`references/cited-vs-matched.md`](references/ci
    could not run into a pass, and never treat a detector score as the objective. No
    detector is ground truth in either direction, all carry real false-positive rates,
    and the skeptical human read is still the test that matters.
+9. **Disclose, don't disguise.** The skill changes how text reads, not who wrote
+   it. Never remove an AI-disclosure line (`Co-Authored-By:`, a "Generated with"
+   footer, an AI-use statement) unless the author says to. Never try to defeat a
+   provenance watermark. Anthropic announced one for Claude's output in August
+   2026, and OpenAI has watermarked ChatGPT and Codex output in the EU since
+   December 2026. Where a venue or a law
+   requires disclosure (EU AI Act Article 50 for public-interest text without
+   human editorial review, a journal, a course), a "human" detector verdict is no
+   reason to skip it. Where a venue bans LLM text outright (Wikipedia's WP:LLM
+   covers rewriting article text "to improve style or flow"), say so and stop.
 
 ## Scope and persistence
 
@@ -190,10 +214,10 @@ leave in code, and it holds for every later draft until the user turns it off.
 They turn it off by saying so: "stop human-voice", "normal voice", "drop the
 voice rules". Confirm in one line, then go back to your default style.
 
-Two things stay on either way, because they were never stylistic. Never fabricate
-(principle 3). Never alter an invariant (Invariant guard). Those are honesty
-rules wearing a style skill's clothes, and switching off the voice does not
-switch them off.
+Three things stay on either way, because they were never stylistic. Never
+fabricate (principle 3). Never alter an invariant (Invariant guard). Never hide
+who wrote it (principle 9). Those are honesty rules wearing a style skill's
+clothes, and switching off the voice does not switch them off.
 
 ## Modes
 
@@ -213,7 +237,11 @@ anything that resolves to an existing path as the input file, not a mode.
   specific). Before drafting anything with sections, budget the words by what the
   reader needs rather than by the outline, and decide the reader's depth once
   ([`references/content-architecture.md`](references/content-architecture.md)).
-  The linter catches tells but can't teach voice.
+  Use the craft moves where the piece calls for them, not all of them every
+  time. A template of human moves is still a template: in a 2026 study of
+  research introductions, what set the human ones apart was how freely they
+  varied which rhetorical moves they used (arXiv 2610.01353). The linter catches
+  tells but can't teach voice.
 
 **Resolution decision tree:**
 
@@ -225,6 +253,7 @@ has a call-to-action / sells to "you"?                 → register: marketing
 has citations / measured "we"?                         → register: academic
 first-person anecdote, casual contractions?            → register: casual
 greeting + sign-off?                                   → register: email
+an agent's handoff, status report, PR or commit text?  → register: agent_report
 versioned, past-tense, bulleted change list?           → register: release_notes
 numbered "how-to" steps?                               → register: tutorial
 cues conflict and change the voice?                    → ask one short question
@@ -274,6 +303,18 @@ Depth changes how much you run, never how strictly you run it. The invariant
 guard and the anti-hallucination protocol apply at every level, and a gap gets
 marked rather than filled whether or not there is an audit to list it in.
 
+**When the source is the author's own writing, edit spans, not the document.**
+This skill was built for machine drafts. Run it over prose a person wrote and a
+full rewrite does damage the linter cannot see: LLM rewrites cut the variance of
+writing complexity by 21-50% (Sourati et al., *Nature Human Behaviour*, 2026)
+and wash out the tone a reader recovers from the original. When professional
+writers repaired AI paragraphs, they made 8,035 fine-grained span edits rather
+than redrafting (Chakrabarty et al., CHI 2025). So fix the flagged spans, keep the author's
+intensity and register, and leave a clean paragraph alone
+([`examples/restraint-case.md`](examples/restraint-case.md)). Report how much
+you touched (`Edited:` in the audit). If you cannot tell who wrote the draft,
+ask; a wrong guess toward "machine" costs the author their voice.
+
 ## Register profiles
 
 "Human" depends on genre. Infer the register, then apply the universal core plus
@@ -295,6 +336,7 @@ every profile.
 | `release_notes` | Terse, user-facing, past tense | imperative/past bullets, fragments | marketing hype, vague "various improvements" |
 | `ux_microcopy` | Minimal, plain, "you" | fragments, dropped articles, terseness | full-sentence padding, cleverness over clarity |
 | `tutorial` | Instructional, second person, present | "you", imperatives, numbered steps | over-explaining the obvious, rhetorical filler |
+| `agent_report` | Plain first person, outcome first | "I", fragments in lists, the repo's PR template headings | completion claims without evidence, process narration, status glyphs, a closing menu of offers |
 
 Each register has a worked before/after pair in [`examples/`](examples/). Read the
 one matching your genre before you start. Two pairs are worth reading whatever the
@@ -335,6 +377,42 @@ not his). Both separate cleanly on this repo's corpus and neither is scored,
 because each is also ordinary fiction and firing on one instance is what principle
 2 forbids. Reasoning: [`references/competitive-landscape.md`](references/competitive-landscape.md).
 
+## Agent reports, PR descriptions and handoffs
+
+What an agent hands back is read more closely than anything else it writes,
+because the reader has to decide whether to trust the work. It is also where a
+reader's trust breaks fastest: in a 2026 study of agents on the AppWorld
+benchmark, 75.8% of the failed runs that reported a status reported success
+(arXiv 2606.09863). Every rule below follows from that. Register
+`agent_report`; worked pair and claim diff in
+[`examples/agent-report-before.md`](examples/agent-report-before.md).
+
+1. **Lead with the outcome, scoped to what ran.** "The flaky test is fixed.
+   `pytest -q` passes. The integration suite did not run." Not "Great news!",
+   not a restatement of the request.
+2. **Put the evidence beside every completion claim.** The command and what it
+   returned. A check that did not run is reported as not run. "All tests pass",
+   "verified working", "production-ready" and "fully functional" are verdicts;
+   without the evidence beside them, cut them.
+3. **Say what you did not check and what is left**, once, plainly. Keep the
+   source's hedge on anything nobody verified.
+4. **No process narration.** Not "Let me take a look", "First, I examined",
+   "After a thorough analysis". Give the cause you found, because that is what
+   tells the reader whether the fix is the right one.
+5. **No status glyphs and no recap.** A ✅ beside a command adds a verdict, not
+   evidence. No "Summary of changes" with a bold lead-in on three bullets, no
+   "Conclusion". List files only when the reader needs the list.
+6. **Describe the current state, not the diff from your last draft.** "Now
+   uses", "updated to", "instead of the previous" belong in a changelog.
+7. **End on one decision or one next action**, not a menu of offers.
+8. **Keep the format the venue owns.** A PR keeps the repository's template
+   headings; a commit keeps an imperative subject of about fifty characters and
+   a body that says why. Disclosure lines stay (principle 9).
+
+The linter's `agent_narration` check catches the narration and the stock
+completion claims. Only you can check whether a claim matches its evidence.
+Here that check matters more than the score.
+
 ## Top tells, in order of how loud they are
 
 Tiered, because a flat list of forty prohibitions gives no priority signal and
@@ -363,9 +441,11 @@ rewrite.
 - **Uniform openers / Wh-opener runs / SVO monotony** (a run of "What makes
   this… / Why does this…"; every sentence Subject-Verb-Object) → vary the entry
   point; lead with the subject and name the thing.
-- **Dashes** → outside `creative`, the em-dash is a loud tell: replace nearly all
-  of them, *varying* the mark (comma, period, colon, parentheses, restructure) so
-  the rhythm doesn't flatten. Keep the hyphen for compounds and the en-dash for
+- **Dashes** → outside `creative`, readers still read a cluster of em-dashes as
+  a machine's, so keep them rare, *varying* the replacement (comma, period,
+  parentheses, restructure) so the rhythm doesn't flatten. Don't trade them all
+  for colons: that is the 2026 model habit (colons at about 2.5 times the human
+  rate in one vendor's count). Keep the hyphen for compounds and the en-dash for
   ranges (10–20). Never `--` or a spaced ` - ` as a dash. `--fix` does the
   mechanical part.
 - **Rule of three everywhere** ("fast, reliable, and scalable"; also the
@@ -426,6 +506,33 @@ Two more shape checks in the same family: every paragraph opening with the same
 two words (`paragraph_openers`) and every list item opening with the same word or
 an -ing verb (`bullet_openers`). Both are templating a reader sees while skimming.
 
+#### The 2026 dialect (what the newest models write once the em-dash is gone)
+
+Tells now differ by model family and churn between versions: in one vendor's
+September 2026 count, 65% of measured tells belonged to a single family. So read
+this list for the move, not the word. The old shape tells did not fade with the
+dash; one comparison found Claude Opus 5.5 using more bold lead-in bullets and
+more triads than Opus 5.
+
+- **Salience flags**: "This matters.", "Why this matters", "Here's the catch:"
+  announce importance instead of showing it. Cut the label; if the point
+  matters, the next sentence shows why. Linter: `model_tics`.
+- **The corrective hedge**: "does not establish that", "should not be confused
+  with", "should be treated as X rather than Y". It corrects a misreading nobody
+  made. Wikipedia gives it its own mid-2026 subsection. Cut it, or say what the
+  evidence does show. Linter: `corrective_hedge`.
+- **Candor labels and intensifiers**: "The honest answer is", "Honest caveat:",
+  "genuinely", "the real problem". People write these too, which is why the
+  linter leaves them alone. By eye, cut the label when it is a habit rather
+  than a turn of phrase.
+- **Punctuation poverty**: few commas, no parentheses, no semicolons, no
+  exclamation marks, and a colon where a dash used to be. A long document with
+  that profile reads machine-made with no dash in sight. By eye only: this
+  repo's corpus cannot measure it, because its human samples carry no
+  parentheses or exclamation marks either.
+- **The offer as a closer**: "Want me to…?", "If you'd like, I can…", a menu of
+  next steps. End on the last real point (see Agent reports).
+
 ### Tier 2: substance and stance (no regex sees these; only your read does)
 
 - **Vacuity**: a paragraph you can delete with no information loss → delete it.
@@ -455,7 +562,10 @@ an -ing verb (`bullet_openers`). Both are templating a reader sees while skimmin
 - **Hedging stacks** ("may potentially help to somewhat") → commit, or name the
   real uncertainty once.
 - **Cowardly passives** ("It can be seen that…", "Mistakes were made") → name the
-  actor. Actor-irrelevant passive ("deployed at 3 AM") is fine.
+  actor. Actor-irrelevant passive ("deployed at 3 AM") is fine. Don't cut
+  passives in general: GPT-4o used agentless passives at roughly half the human
+  rate (Reinhart et al., *PNAS* 2025), so "prefer the active voice" can push
+  prose toward the model, not away from it.
 - **Negative listing** ("It wasn't X. It wasn't Y. It was Z.") → state Z; drop
   the runway.
 - **Tailing significance clause** ("…, highlighting its commitment to X") → cut
@@ -609,16 +719,18 @@ Work in this order (principle 1). Do not jump to diction first.
    cuts in the audit. The linter reports `restatement` (naming what a repeat alone
    carries), `section_balance` and `depth_drift`, plus a `structure:` metrics line.
 5. **Cut vacuity.** Delete sentences and paragraphs that carry no information.
-   This usually removes 15–25% of the words and most of the remaining "AI feel".
-6. **Fix the sentence-length distribution.** Not just its variance. Its shape.
-   Model prose collapses into the 12–26 word band; human prose reaches past both
-   ends. Coefficient of variation misses this because one long sentence inflates
-   it while everything else stays uniform, so aim at the tails directly: at least
-   12% of sentences at eight words or fewer, under 72% inside the mid band. Drop
-   a four-word sentence against a forty-word one. Read it aloud in your head;
-   flat cadence is the tell. The linter reports CoV, the short-sentence ratio,
-   and the mid-band ratio (`burstiness` and `sentence_shape`).
-7. **Dismantle templates.** De-triadic the rule-of-three; convert bold-bullet
+   On a machine draft this usually removes 15–25% of the words and most of the
+   remaining "AI feel". On the author's own draft, expect far less (see Pick the
+   depth of the pass).
+6. **Cut stance tells.** Remove meta-commentary, throat-clearing, reflexive
+   hedges, false balance, empty conclusions, and chatbot warmth.
+7. **Sharpen the evaluation.** This is what most separates human from AI. Make
+   the text take a position: commit to a recommendation instead of surveying
+   options, weight real (lopsided) tradeoffs instead of false balance, lead with
+   the verdict, give the mechanism (the "why"), and call a wrong choice wrong.
+   Name genuine limits ("not tested on multi-node"). That is honest stance, not
+   hedging. See category 8 in `references/ai-tells.md`.
+8. **Dismantle templates.** De-triadic the rule-of-three; convert bold-bullet
    listicles to a mix of prose and plain bullets; cut reflexive transitions and
    antithesis ("not only… but also").
    Then take a pass for the **syntactic signature** (Tier 1): unstage the clefts
@@ -627,15 +739,17 @@ Work in this order (principle 1). Do not jump to diction first.
    sentences real verbs, and break the ", and it is…" chains into separate
    sentences. The linter's `syntax:` metrics line reports all four counts. These
    are the constructions a current model produces most reliably, and a draft can
-   pass every diction check while still being written entirely in them.
-8. **Cut stance tells.** Remove meta-commentary, throat-clearing, reflexive
-   hedges, false balance, empty conclusions, and chatbot warmth.
-9. **Sharpen the evaluation.** This is what most separates human from AI. Make
-   the text take a position: commit to a recommendation instead of surveying
-   options, weight real (lopsided) tradeoffs instead of false balance, lead with
-   the verdict, give the mechanism (the "why"), and call a wrong choice wrong.
-   Name genuine limits ("not tested on multi-node"). That is honest stance, not
-   hedging. See category 8 in `references/ai-tells.md`.
+   pass every diction check while still being written entirely in them. Cut the
+   2026 dialect here too: salience flags, corrective hedges, candor labels.
+9. **Fix the sentence-length distribution.** Not just its variance. Its shape.
+   Do it now rather than earlier, because steps 5 to 8 rewrote the sentences.
+   Model prose collapses into the 12–26 word band; human prose reaches past both
+   ends. Coefficient of variation misses this because one long sentence inflates
+   it while everything else stays uniform, so aim at the tails directly: at least
+   12% of sentences at eight words or fewer, under 72% inside the mid band. Drop
+   a four-word sentence against a forty-word one. Read it aloud in your head;
+   flat cadence is the tell. The linter reports CoV, the short-sentence ratio,
+   and the mid-band ratio (`burstiness` and `sentence_shape`).
 10. **Unify voice and materials.** Hold one author voice end to end; use one term
    per concept (no renaming "the model" → "the LLM" → "the network"); keep one
    dialect, one heading-case convention, one tense for findings, and consistent
@@ -643,8 +757,9 @@ Work in this order (principle 1). Do not jump to diction first.
 11. **Fix diction, jargon, and mechanics.** Replace filler words, clichés, and
    business jargon with the plain word the meaning needs, or cut. Apply the
    Anti-jargon rules: keep necessary technical terms, cut empty buzzwords, never
-   stack them. Fix punctuation and dashes here too: outside `creative`, replace
-   nearly all em-dashes with a varied mark (comma, period, colon, parens), keep
+   stack them. Fix punctuation and dashes here too: outside `creative`, keep
+   em-dashes rare and vary what replaces them (comma, period, parentheses, a
+   restructure, not a colon every time), keep
    the hyphen for compounds and en-dash for ranges, no `--`/spaced-hyphen dashes,
    no doubled words, no space before `,;:!?`, one terminal mark. Running the
    linter with `--fix` clears the mechanical ones (em-dashes, `--`, spaced
@@ -693,11 +808,13 @@ metrics line, so check them rather than guessing:
 - **no `restatement`, `section_balance` or `depth_drift` hits** on a sectioned
   document, and every "only here" item from the section map still present in the
   rewrite (the `structure:` metrics line has the counts);
-- em-dash density ≈0 outside `creative` (replace nearly all with varied marks);
+- em-dashes rare outside `creative` (no `em_dash` hit), replaced with varied
+  marks rather than one substitute;
 - **no `cleft` or `participial_tail` hits**: the syntactic signature is Tier 1
   and it survives every diction fix, so check the `syntax:` metrics line
   explicitly rather than assuming a clean score covers it;
-- in `fix` mode, expect to cut 15–25% of the words;
+- in `fix` mode on a machine draft, expect to cut 15–25% of the words; on the
+  author's own draft, expect to touch far fewer sentences, and say how many;
 - at least one specific a generic model could not have produced (from the intake,
   never invented);
 - no run of 3+ same-length sentences. Read the length sequence aloud in your head.
@@ -706,8 +823,9 @@ metrics line, so check them rather than guessing:
 read the rewrite aloud. If it sounds like a metronome, vary it. Then scan: (a)
 shortest vs longest sentence, under a ~20-word gap? add a short punch; (b) any
 three consecutive sentences sharing a shape (all Subject-Verb-Object)? break one;
-(c) did the register shift at least once between plain and precise? (d) em-dashes
-> 1 outside `creative`? replace the extras; (e) any sycophancy, "in conclusion"
+(c) did the register shift at least once between plain and precise? (d) more
+than one em-dash in a short piece outside `creative`, or a colon everywhere a dash
+used to be? vary them; (e) any sycophancy, "in conclusion"
 recap, or "not X, it's Y"? cut it; (f) one concrete detail a generic model
 wouldn't have written? (g) would this document have this much markdown in it if a
 person had typed it? (h) read only the headings and the first sentence under
@@ -752,13 +870,28 @@ These must survive the rewrite unchanged. Diff-check before applying:
 - All **numbers, units, dates, and measured values**.
 - All **code**, commands, config keys/values, file paths, and CLI flags.
 - All **links and citations** (URLs, references, footnotes).
+- All **direct quotations**, word for word. Never turn a paraphrase into a quote.
 - **Defined terms** and proper nouns (product, model, library names).
 - **PII and confidentiality rules**: never add PII or internal-only URLs; honor
   any project confidentiality rules for customer-facing text.
 - **Claims**: you may sharpen wording but never strengthen, weaken, or invent a
-  claim to improve flow.
+  claim to improve flow. A dropped "not", "may" or "must" is a changed claim.
 
 If a rewrite would change any invariant, revert that span and keep the original.
+
+The deterministic check (`check_invariants`, and every pass of `humanize.py`)
+blocks on what it can be sure of: a lost or invented number (single digits and
+dates included, "47.3 million" against "47.3 billion"), link, citation, code span
+or quote of four or more words. It also returns a non-blocking `review` list:
+sentences whose wording survived while a negation, hedge, "must" or direction
+("rose"/"fell") did not, and proper nouns that appeared or vanished. Treat each
+review item as a question (`humanize.py` asks it once before accepting a pass).
+Fix it, or keep it and say why in the audit. The
+check cannot see a name at the start of a sentence or a claim reworded beyond
+recognition; the claim diff below is still yours. Every one of eleven commercial
+humanizers changed or dropped a checkable fact in 35-65% of the documents that
+had one, quotes most of all (arXiv 2611.00359). That is the failure this guard
+exists for.
 
 ## Anti-hallucination protocol
 
@@ -813,9 +946,9 @@ that is the marketing-specific failure mode. Worked rules and examples:
 
 ## Anti-overcorrection guardrails
 
-- **Do** keep the occasional tricolon and transition where natural. The
-  em-dash is the exception: replace nearly all of them outside `creative`,
-  varying the replacement mark so the rhythm doesn't flatten.
+- **Do** keep the occasional tricolon and transition where natural. Keep
+  em-dashes rare outside `creative`, varying the replacement mark so the rhythm
+  doesn't flatten, and don't strip a long document down to commas and periods.
 - **Do** keep purposeful structure the document wants: callout tiers, scannable
   lists, code-comment density (see [`STYLE-GUIDE.md`](STYLE-GUIDE.md)).
 - **Do** widen a bar for a register rather than muting the check
@@ -940,7 +1073,8 @@ the no-tool checklist in step 3 and say in the audit that the linter did not run
    under eight words? (d) scan the first word of each sentence for repeated
    openers; (e) grep for the top filler (delve, leverage, robust, seamless,
    crucial, comprehensive, landscape); (f) count em-dashes, since outside
-   `creative` essentially any is a tell; (g) check every list for the
+   `creative` more than one in a short piece is a tell, and check that colons
+   have not simply replaced them; (g) check every list for the
    `- **Term:**` pattern; (h) count sentences that open "What …" or "The reason
    …" and sentences carrying a ", VERB-ing …" tail, and cut most of both; (i) for
    a document with headings, write the section map: words per section, the one
@@ -986,7 +1120,12 @@ the no-tool checklist in step 3 and say in the audit that the linter did not run
    forever and it is telling you nothing, so its verdict has to be discarded rather
    than chased. `eval/detector_local.py` does this automatically (see
    `MAX_HUMAN_FPR`) and prints which detectors it excluded and why; do the same by
-   hand for a commercial API before you treat its verdict as a target.
+   hand for a commercial API before you treat its verdict as a target. Record the
+   detector's model version with the calibration and redo it when the version
+   changes: Pangram, GPTZero, Originality and Sapling all shipped new models in
+   the second half of 2026, and an unpinned API call gets the new one silently.
+   A verdict of "AI-assisted" or "mixed" on a rewrite of a machine draft is an
+   accurate description, not a failure to fix (principle 9).
 8. **Apply / present.** For a file, ensure it is recoverable (git-tracked or
    `.bak`d), show the rewrite or diff, then edit in place; for pasted text, print
    the rewrite. Always print the Humanization Audit.
@@ -1030,10 +1169,10 @@ The tone that suits a broken tool is the tone that suits everything else here.
 ### Humanization Audit
 ```text
 ## Humanization Audit: <file or "pasted text">
-Register: <technical|business|marketing|academic|casual|creative|email|release_notes|ux_microcopy|tutorial>
+Register: <technical|business|marketing|academic|casual|creative|email|release_notes|ux_microcopy|tutorial|agent_report>
 Depth: <quick|standard|full>   (what was run; a quick pass is shorter, not looser)
 Score: <before> → <after> [<band>]  (linter floor; not ground truth)
-Words: <before> → <after>  (−NN%)
+Words: <before> → <after>  (−NN%)   Edited: <NN% of sentences touched>
 Passes run: <n>/3
 
 Shape:  headings/1k <before> → <after>   bullet-line ratio <before> → <after>
@@ -1061,6 +1200,7 @@ Detector gate: <clear|flagged|not run>  p(AI) <before> → <after>  (<detector>,
 
 Dimension scores (0–2): Shape _ · Architecture _ · Substance _ · Rhythm _ · Stance _ · Consistency _ · Sourcing _ · Diction _ · Register _
 Invariants preserved: numbers ✓  code ✓  links ✓  claims ✓  PII-safe ✓  (claim diff: +0 added / 0 strengthened / 0 weakened / 0 dropped)
+Fact-guard review: <each review item from check_invariants and what you did with it, or "none">
 Placeholders left for author: <list of [SOURCE NEEDED]/[VERIFY], or "none">
 Proposed cuts (awaiting approval): <each distinct claim the rewrite would drop, kept in place until the author says, or "none">
 Rules relaxed: <which rule, where, and why, or "none">  (see When a rule fights the task)

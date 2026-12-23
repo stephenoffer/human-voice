@@ -293,6 +293,60 @@ class InvariantTest(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertEqual(r["placeholders"], ["[SOURCE NEEDED]"])
 
+    def test_single_digit_dates_and_magnitudes_block(self):
+        r = invariants.compare("The outage began on March 3.", "The outage began on March 4.")
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["missing"]["dates"], ["mar 3"])
+        self.assertIn("4", r["added"]["numbers"])
+        r = invariants.compare("Revenue reached 47.3 million.", "Revenue reached 47.3 billion.")
+        self.assertEqual((r["missing"]["numbers"], r["added"]["numbers"]), (["47.3m"], ["47.3b"]))
+        # Same fact, different spelling: none of these is a change.
+        for src, out in (("Revenue reached 47.3 million.", "Revenue hit 47.3M."),
+                         ("Shipped March 3rd.", "Shipped on 3 March."),
+                         ("We run 3 replicas in 2 regions.", "We run three replicas in two regions."),
+                         ("We run three replicas.", "We run 3 replicas."),
+                         ("# 5 Things I Learned\n\n## Step 3: Run it\n\nIt works.", "It works.")):
+            self.assertTrue(invariants.compare(src, out)["ok"], (src, out))
+
+    def test_merged_repeats_are_not_losses(self):
+        # The architecture pass merges restated points; the identifier survives.
+        src = "Retry catches `KeyboardInterrupt`. Should I fix the `KeyboardInterrupt` case?"
+        self.assertTrue(invariants.compare(src, "Retry catches `KeyboardInterrupt`.")["ok"])
+        r = invariants.compare(src, "Retry catches interrupts.")
+        self.assertEqual(r["missing"]["inline_code"], ["KeyboardInterrupt"])
+        # Status glyphs and bullets open a clause; "All" is not a name.
+        self.assertEqual(invariants.compare("- ✅ All tests pass.", "Tests pass.")["review"], [])
+
+    def test_quotes_must_survive_and_cannot_be_invented(self):
+        src = 'As Dana put it, "we shipped the wrong index twice."'
+        r = invariants.compare(src, "Dana said the team shipped the wrong index more than once.")
+        self.assertEqual(r["missing"]["quotes"], ["we shipped the wrong index twice"])
+        r = invariants.compare("Dana said the index was wrong.",
+                               'Dana said, "we shipped the wrong index twice."')
+        self.assertEqual(r["added"]["quotes"], ["we shipped the wrong index twice"])
+        # Quoting the source's own words, or moving a quote, invents nothing.
+        self.assertTrue(invariants.compare("Dana said we shipped the wrong index twice.",
+                                           'Dana: "we shipped the wrong index twice."')["ok"])
+        self.assertTrue(invariants.compare(src, '"We shipped the wrong index twice," Dana said.')["ok"])
+
+    def test_meaning_flips_are_reviewed_not_blocked(self):
+        cases = (("Never store secrets in the repository config.",
+                  "Store secrets in the repository config.", "negation dropped"),
+                 ("This medication may cause drowsiness in older patients.",
+                  "This medication causes drowsiness in older patients.", "hedge dropped"),
+                 ("Median latency rose 12% after the cache change.",
+                  "Median latency fell 12% after the cache change.", "direction reversed"),
+                 ("Every quarter Acme audits the access logs.",
+                  "Every quarter Globex audits the access logs.", "the source never named: Globex"))
+        for src, out, want in cases:
+            r = invariants.compare(src, out)
+            self.assertTrue(r["ok"], src)
+            self.assertTrue(any(want in item for item in r["review"]), (want, r["review"]))
+            self.assertTrue(any(line.startswith("CHECK") for line in invariants.summarize(r)))
+        # A cut sentence is not a flipped one: nothing to match, nothing to review.
+        self.assertEqual(invariants.compare("Never store secrets in the repo. It works.",
+                                            "It works.")["review"], [])
+
 
 class LoopTest(unittest.TestCase):
     def setUp(self):
@@ -347,6 +401,36 @@ class LoopTest(unittest.TestCase):
         self.assertIsNone(r["before"])
         self.assertEqual(r["invariants"]["added"], {"numbers": ["45%"]})
         self.assertFalse(r["accepted"])
+
+    def test_meaning_flip_gets_one_review_round(self):
+        src = ("Never store secrets in the repository config. The security team "
+               "audits the access logs every quarter.")
+        flipped = src.replace("Never store", "Store")
+        rec = Recorder([reply_for(flipped), reply_for(src)])
+        r = humanize(src, model="openai/gpt-5.6", register="technical", opener=rec,
+                     env=KEYS, max_passes=3)
+        self.assertTrue(r["accepted"])
+        self.assertEqual((len(r["passes"]), r["best_pass"]), (2, 2))
+        self.assertEqual(r["invariants"]["review"], [])
+        feedback = rec.calls[1]["body"]["messages"][-1]["content"]
+        self.assertIn("Meaning check, not blocking", feedback)
+        self.assertIn("negation dropped", feedback)
+        self.assertNotIn("Invariant check FAILED", feedback)
+        # A model that keeps its edit is asked once, then accepted with the item on record.
+        rec = Recorder([reply_for(flipped), reply_for(flipped)])
+        r = humanize(src, model="openai/gpt-5.6", register="technical", opener=rec,
+                     env=KEYS, max_passes=3)
+        self.assertTrue(r["accepted"])
+        self.assertEqual(len(r["passes"]), 2)
+        self.assertTrue(r["invariants"]["review"])
+
+    def test_generate_reviews_only_invented_names(self):
+        brief = "Write a short note saying the cache TTL never drops below 30 seconds."
+        draft = "The cache TTL stays at 30 seconds or more. The change came from Globex."
+        r = humanize(brief, model="openai/gpt-5.6", mode="generate", register="technical",
+                     opener=Recorder([reply_for(draft)]), env=KEYS, max_passes=1)
+        self.assertEqual(r["invariants"]["review"],
+                         ["proper nouns the source never named: Globex"])
 
 
 class McpTest(unittest.TestCase):

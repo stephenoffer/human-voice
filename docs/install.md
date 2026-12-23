@@ -61,7 +61,8 @@ gemini extensions install https://github.com/stephenoffer/human-voice
 
 `humanize.py` runs the skill's procedure when there's no agent to run it. It
 lints the draft, sends the skill and the report to the model, then lints the
-rewrite and checks every number, link, code span and citation against the source.
+rewrite and checks every number, date, quote, link, code span and citation
+against the source.
 A pass that falls short goes back to the model with the numbers. The loop stops
 when a pass is clean with its facts intact, after three passes, or when two
 passes in a row fail to improve.
@@ -136,7 +137,7 @@ gives it measurements it can't make by reading.
 |---|---|
 | `get_skill` | the instructions, or one reference file |
 | `lint_prose` | the floor score and every tell, with fixes |
-| `check_invariants` | numbers, links, code and citations lost or added by a rewrite |
+| `check_invariants` | numbers, dates, quotes, links, code and citations lost or added by a rewrite, plus a non-blocking review list of flipped negations, dropped hedges and new names |
 | `verify_detector` | asks GPTZero, Originality, Sapling or Winston, if a key is set |
 | `humanize` | hands the whole loop to a second model through the provider layer |
 

@@ -10,7 +10,7 @@ test suite asserts the JSON stays consistent with these values.
 from __future__ import annotations
 
 REGISTERS = ["technical", "business", "marketing", "academic", "casual", "creative",
-             "email", "release_notes", "ux_microcopy", "tutorial"]
+             "email", "release_notes", "ux_microcopy", "tutorial", "agent_report"]
 
 DEFAULTS: dict = {
     # Numeric knobs read by the checks. Densities are per-1000-words; *_floor are
@@ -115,6 +115,10 @@ DEFAULTS: dict = {
         # A tutorial explains the basics to a reader it also hands commands to;
         # that is the genre, so the expert bar for explainer whiplash doubles.
         "tutorial": {"depth_expert_per_100": 2.0},
+        # A PR description or handoff is short and carries a fixed "Summary / Test
+        # plan" skeleton, so its heading density per 1k words runs high by
+        # construction. The bar widens; bold density and the recap close do not.
+        "agent_report": {"headings_per_1k_words": 2.0, "bullet_line_ratio": 1.5},
     },
     # How the floor score is assembled. See scoring/floor.py for why document-level
     # findings cannot share a per-1000-word denominator with instance findings.
@@ -197,6 +201,12 @@ DEFAULTS: dict = {
         "vague_declarative": 1.5,
         "negative_listing": 1.0,
         "dramatic_fragmentation": 0.5,
+        # 2025-26 model-generation phrase tics, the GPT-6-era corrective hedge,
+        # and agent handoff narration. Each pattern was measured at zero or one
+        # hit across 1.5M words of human text before it was given a weight.
+        "model_tics": 1.0,
+        "corrective_hedge": 1.0,
+        "agent_narration": 1.5,
         # Tier A. The strongest evidenced detector signal is the shape of an
         # assistant response, not its vocabulary; see references/what-detectors-see.md.
         "assistant_shape": 2.5,

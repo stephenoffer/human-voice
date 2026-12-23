@@ -27,11 +27,11 @@ import traceback
 from . import invariants, prompt
 from .loop import humanize, lint_text, load_linter_config
 
-SERVER_INFO = {"name": "human-voice", "version": "0.9.0"}
+SERVER_INFO = {"name": "human-voice", "version": "0.10.0"}
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 REGISTERS_HINT = ("technical, business, marketing, academic, casual, creative, email, "
-                  "release_notes, ux_microcopy, tutorial, or auto")
+                  "release_notes, ux_microcopy, tutorial, agent_report, or auto")
 
 MCP_ADAPTER = """\
 # Running through MCP
@@ -66,9 +66,11 @@ TOOLS = [
     },
     {
         "name": "check_invariants",
-        "description": "Compare a rewrite against its original and list numbers, code, links "
-                       "and citations that were lost or introduced. Run before returning any "
-                       "rewrite; a non-empty result means a fact changed.",
+        "description": "Compare a rewrite against its original. Lists numbers, dates, quotes, "
+                       "code, links and citations that were lost or introduced (a fact "
+                       "changed: fix it), plus a non-blocking review list of sentences whose "
+                       "negation, hedge or direction changed and names that appeared or "
+                       "vanished (check each one). Run before returning any rewrite.",
         "inputSchema": {"type": "object", "properties": {
             "original": {"type": "string"}, "rewrite": {"type": "string"},
         }, "required": ["original", "rewrite"]},
