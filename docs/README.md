@@ -5,7 +5,7 @@
 | Start here | |
 |---|---|
 | [Getting started](getting-started.md) | three paths, five minutes each: in your agent, with an API key, or as a CI gate |
-| [Examples](examples.md) | ten before/after pairs across genres, with live scores |
+| [Examples](examples.md) | eleven before/after pairs across genres, with live scores |
 
 | Reference | |
 |---|---|

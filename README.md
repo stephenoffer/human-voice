@@ -13,31 +13,13 @@
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-green">
 </p>
 
-<p align="center">
-  <a href="#see-it-work">See it work</a> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#proof">Proof</a> ·
-  <a href="#why-its-different">Why it's different</a> ·
-  <a href="docs/README.md">Docs</a>
-</p>
+AI writing quit saying "delve" a while ago. You can still tell. Nearly every
+sentence runs the same length. The document comes back shaped like a chat
+answer, with a heading every eighty words and a recap at the end.
 
-Readers can tell when a machine wrote something, and the giveaway stopped being
-"delve" a while ago. A current model writes fluent prose with no filler in it at
-all, and it still reads machine-made, because its sentences all land in the same
-length band and its documents come out shaped like chat answers.
-
-**human-voice** goes after the tells that survive a good model: shape and rhythm
-first, substance next, word choice last. Every number, date, quote, link, code
-span and citation gets checked against your source, and a dropped "not" or "may"
-gets flagged, so a rewrite can't quietly change a fact. It covers what coding
-agents hand back too: status reports, PR descriptions, handoffs. It runs in
-Claude Code, Codex, Cursor, Copilot, Gemini CLI and four more agents, or against
-any major model through a plain API key.
-
-## See it work
-
-Start with the version everybody recognizes, a landing page drafted by a model:
+**human-voice** rewrites for the tells that survive a good model, then checks
+that no number, date, quote or citation went missing. It runs in Claude Code,
+Codex, Cursor and six other agents, or against any model's API.
 
 <!-- human-voice: ignore-start -->
 
@@ -61,16 +43,26 @@ Start with the version everybody recognizes, a landing page drafted by a model:
 </table>
 <!-- human-voice: ignore-end -->
 
-<!-- human-voice: ignore-start vague_attribution -->
-164 words became 145, and "studies suggest that teams are significantly more
-productive" is gone rather than restated with a number attached, because there
-was no study. Scores are the linter's floor score, where under 5 reads clean and
-15 is a strong tell.
-<!-- human-voice: ignore-end -->
+A landing page a model drafted, scored by the linter. Under 5 reads clean; 15 or
+more is a strong tell. 164 words became 145. The line about studies went
+because no study stood behind it.
 
-Any word list catches that one. The case that matters is five paragraphs on
-running one-on-ones, with no filler and not one em-dash, so every lexical check
-passes it. The tell is the rhythm:
+## The facts come through
+
+A rewrite isn't accepted until every number, date, quote, link, code span and
+citation from your draft is still in it, unchanged. If a "not" or a "may"
+disappears, the sentence gets flagged for a second look.
+
+Most humanizers skip this. An [October 2026 audit](https://arxiv.org/abs/2611.00359)
+of eleven commercial ones found every one changing or dropping a checkable fact
+in 35-65% of the documents that had one. Turning "March 3" into "March 4" makes a
+document worse, whatever a detector thinks of it.
+
+## The tells a word list misses
+
+Any word list catches that landing page. The harder case is five paragraphs on
+running one-on-ones with no filler and not one em-dash. Every lexical check
+passes them. The rhythm gives them away.
 
 <p align="center">
   <picture>
@@ -79,78 +71,28 @@ passes it. The tell is the rhythm:
   </picture>
 </p>
 
-The rewrite is not written in shorter sentences: its mean sentence runs 19.3
-words against the original's 19.1. The long ones got longer and the middle
-emptied out, which is the part a reader hears.
+Before the rewrite, 73% of the sentences sat between 12 and 26 words. Afterwards
+31% do. The average barely moved, from 19.1 words to 19.3, because the long
+sentences got longer while the middle emptied out.
+[The pair, with notes](skills/human-voice/examples/modern-ai-notes.md).
 
-<details>
-<summary><b>Read that pair</b></summary>
-<br>
+Shape goes deeper than sentences. A model drafting a design doc fills every
+heading in its outline, which is how a rate-limiter draft ended up with nine
+headings covering two ideas. The structure pass took it from 547 words to 304.
+Three promises nobody had planned yet stayed in, flagged for an owner, because a
+claim that appears in only one place never gets deleted without asking you.
+[Section map and claim diff](skills/human-voice/examples/architecture-notes.md).
 
-<table>
-<tr>
-<th width="50%" align="left">Before &nbsp;·&nbsp; <code>15.0 strong-tell</code></th>
-<th width="50%" align="left">After &nbsp;·&nbsp; <code>0.0 clean</code></th>
-</tr>
-<tr>
-<td valign="top">
-<p>The most common complaint about one-on-ones is that they turn into status meetings, which wastes a slot that both people already agreed to protect. A written update can be read at any time, so asking for it out loud converts a document into a slower document. The conversations that justify the meeting are the ones that would never appear in a written update at all.</p>
-<p>Consistency matters more than any particular agenda, because a recurring thirty minutes that never moves builds the expectation that there will be a place to raise something.</p>
-</td>
-<td valign="top">
-<p>Two rules cover most of what goes wrong. Never let it become a status meeting, and never cancel it.</p>
-<p>The status version is the easier failure to notice, because you can feel it while it is happening. You are asking somebody to say out loud what they already wrote down, which converts a document into a slower document, and neither of you agreed to protect the slot for that. The conversations that justify the half hour are the ones that would never have appeared in a written update at all.</p>
-</td>
-</tr>
-</table>
+Coding agents get a register of their own. The handoff leads with what actually
+ran, with the evidence for every "done" sitting beside it. In a
+[2026 study](https://arxiv.org/abs/2606.09863) of agents on the AppWorld
+benchmark, 75.8% of the failed runs that reported a status reported success.
 
-The rule moved to the front and a paragraph of fence-sitting went. Scores are for
-the whole document each excerpt comes from:
-[before](skills/human-voice/examples/modern-ai-before.md),
-[after](skills/human-voice/examples/modern-ai-after.md),
-[notes](skills/human-voice/examples/modern-ai-notes.md).
+Eleven pairs across genres, each scored live: [docs/examples.md](docs/examples.md).
 
-</details>
+## Install
 
-<details>
-<summary><b>A design doc, where the sentences were never the problem</b></summary>
-<br>
-
-Ask a model for a design document and it fills an outline, so every heading gets
-prose whether or not anything is known about it. Rewriting every sentence of this
-rate-limiter draft would still ship the same broken document, because the damage
-is in the shape: nine headings covering two ideas, three of them parked over six
-words apiece.
-
-| Section in the draft | Words | What the structure pass did with it |
-|---|--:|---|
-| Overview | 51 | Folded into the opening. It said what the Summary said. |
-| Background | 67 | Promoted to the first paragraph. A reviewer has to believe the problem first. |
-| What is Rate Limiting? | 63 | Cut. Anyone reading a Lua sliding-window design knows. |
-| Design | 166 | Split by what a reviewer asks next: how a request is counted, then what it costs. |
-| Scalability | 124 | Two claims were only here, so they moved. The other 100-odd words say the design scales. |
-| Security · Testing · Rollout | 6 each | Kept and flagged. Nobody may invent the plan behind them. |
-| Summary | 58 | Cut. It restated the Overview, which restated the title. |
-
-547 words became 304, and every commitment survived, including the three with
-nothing behind them:
-
-> Three commitments have no detail behind them yet. Access to Redis will be
-> restricted. The limiter will be tested. Rollout will be gradual. This document
-> doesn't yet say how for any of them. `[OWNER NEEDED]`
-
-Deleting those three stubs would have scored exactly as well and thrown away
-three things the author promised. A structure pass never makes that call on its
-own. Section map and claim diff:
-[notes](skills/human-voice/examples/architecture-notes.md).
-
-</details>
-
-Ten pairs across genres, each scored live: **[docs/examples.md](docs/examples.md)**.
-
-## Get started
-
-Install it in your coding agent. Claude Code:
+In Claude Code:
 
 ```
 /plugin marketplace add stephenoffer/human-voice
@@ -164,81 +106,60 @@ git clone https://github.com/stephenoffer/human-voice.git && cd human-voice
 python3 install.py
 ```
 
-Then point it at a draft, or just ask it to humanize something:
+Then point it at a draft, or just ask your agent to humanize something:
 
 ```
 /human-voice docs/launch-post.md
 ```
 
-You get the rewrite plus an audit of what changed, what it couldn't verify and
-what is left for you. It stays on for the rest of the session.
+You get the rewrite plus an audit of what changed and what it couldn't verify.
+It stays on for the rest of the session.
 
-<details>
-<summary><b>Without an agent: any model's API, or a CI gate with no model at all</b></summary>
-<br>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/everywhere-dark.svg">
-    <img alt="One SKILL.md reaches coding agents, model APIs, MCP clients and chat apps." src="docs/assets/everywhere-light.svg" width="100%">
-  </picture>
-</p>
-
-**With any model's API.** No agent needed, which suits scripts and batch jobs.
+Without an agent, `humanize.py` runs the same procedure against any model's API:
 
 ```bash
 export ANTHROPIC_API_KEY=...   # or OpenAI, Gemini, Bedrock, Mistral, xAI, a local Ollama...
 python3 skills/human-voice/scripts/humanize.py draft.md -o draft.human.md
 ```
 
-**As a CI gate.** No model, no key, no network.
+The linter also works as a CI gate, with no model and no network:
 
 ```bash
 python3 skills/human-voice/scripts/detect_ai_prose.py --register auto --recursive --fail-over 5 docs/
 ```
 
-**[The getting-started guide](docs/getting-started.md)** walks through all three,
+[Getting started](docs/getting-started.md) walks through all three routes,
 including a GitHub Actions workflow that annotates pull requests. MCP clients,
 chat apps and all seventeen providers are in [docs/install.md](docs/install.md).
 
-</details>
-
 ## How it works
 
-The order comes from the evidence. Detectors respond to what instruction tuning
-leaves behind, which is formatting habits and reply-shaped structure, and base
-models that never went through it pass as human more than 96% of the time. So the
-rewrite strips the assistant shape first (the heading every eighty words, the
-bulleted answer, the "Key takeaways" close), then fixes the sentence-length
-distribution. Diction comes last, because swapping "leverage" for "use" barely
-moves anything. More in [docs/evidence.md](docs/evidence.md).
+Edits go in a fixed order. Shape comes first: the headings, the bullets, the
+bold, the recap. Then substance, meaning what the document says and whether it
+commits to anything. Syntax and rhythm follow, with word choice last, because
+swapping "leverage" for "use" barely moves anything.
+[Why that order](docs/evidence.md).
 
-<details>
-<summary><b>The gating loop, and what happens to a longer document first</b></summary>
-<br>
+It writes to the genre. A technical report stays professional while a landing
+page talks to "you". Eleven registers share a core of tells that get fixed in
+all of them.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/loop-dark.svg">
-    <img alt="The rewrite loop: draft, lint, rewrite with any model, then check score, facts and detector. A pass that falls short sends its report back to the model." src="docs/assets/loop-light.svg" width="100%">
-  </picture>
-</p>
+Point it at GPTZero, Originality, Sapling or Winston and it keeps rewriting
+until the text clears or stops improving. Calibrate the detector on writing you
+know is human first, since some misfire on careful non-native writers.
 
-Longer documents get a structure pass before a single sentence is touched. An
-agent fills an outline to quota, so its overview comes back as the summary, the
-easy section runs four hundred words while rollback gets one line, and one
-section quotes config keys where the next could describe any system at all. The
-pass maps what each section says, merges the repeats, weighs sections by what a
-reviewer will ask, and holds one depth throughout. A claim that appears in only
-one place is never deleted without asking you first.
+The linter underneath has 71 checks and no dependencies. Treat its score as a
+floor: a text can score zero and still read machine-made.
+[How it compares with other tools](docs/comparison.md).
 
-Genre comes first too. A technical report stays professional and a landing page
-talks to "you", and an agent's handoff leads with what ran. Eleven register
-profiles share one core of tells that get fixed everywhere.
+## What it won't do
 
-</details>
+No Unicode homoglyphs, zero-width characters, planted typos or synonym swaps
+that bend the meaning. No invented facts or faked quotes. Those tricks get past
+some detectors by making the text worse. Disclosure lines and provenance
+watermarks stay where they are.
 
-## Proof
+## Evidence
 
 <p align="center">
   <picture>
@@ -247,88 +168,23 @@ profiles share one core of tells that get fixed everywhere.
   </picture>
 </p>
 
-Generated from the committed eval output, and CI fails if those metrics drift.
-The classifiers run locally on open models, with nothing sent anywhere. The
-honest limits, since no tool can promise a text is undetectable: n is small and
-the corpus has one author. Caveats in full:
-[docs/evidence.md](docs/evidence.md).
+The chart comes straight from the committed eval output. CI fails if those
+numbers drift. The classifiers run locally on open models, with nothing sent
+anywhere. The corpus is small and one person wrote all of it. Try the tool on
+your own text before you trust it. [Caveats in full](docs/evidence.md).
 
-## Why it's different
-
-Three kinds of tool get lumped together here. None of them does this job.
-
-<!-- human-voice: ignore-start formatting -->
-
-| | human-voice | Humanizer apps | Prose linters | AI detectors |
-|---|:-:|:-:|:-:|:-:|
-| Rewrites the text | ✓ | ✓ | ✗ | ✗ |
-| Fixes structure and rhythm, not just words | ✓ | ◐ | ✗ | ✗ |
-| Proves numbers, quotes, links and citations survived | ✓ | ✗ | ✗ | ✗ |
-| Marks a missing fact instead of inventing one | ✓ | ✗ | ✗ | ✗ |
-| Never uses homoglyphs, typos or synonym mangling | ✓ | ◐ | ✓ | ✓ |
-| Writes to the genre: docs, marketing, email, fiction | ✓ | ◐ | ◐ | ✗ |
-| Works with your model and your agent | ✓ | ✗ | ✓ | ✗ |
-| Open source, free, runs offline | ✓ | ✗ | ✓ | ✗ |
-| Published eval on prose a current model writes | ✓ | ✗ | ✗ | ◐ |
-
-<!-- human-voice: ignore-end -->
-
-✓ yes · ◐ partly or sometimes · ✗ no
-
-<details>
-<summary><b>Where each of them falls short</b></summary>
-<br>
-
-**Humanizer apps sell a bypass rate.** When one detector vendor tested 19 of
-them, five were caught every time. The ones that slip through do it by damaging
-the text: odd synonyms, invisible characters, planted typos. That damage is its
-own fingerprint, and the reader pays for it. human-voice has no bypass rate to
-sell. It makes the prose better, which is the only version of the goal that lasts.
-
-**Prose linters nitpick sentences.** proselint, write-good, Vale and Hemingway
-catch weak words and long sentences. None has a theory of what gives a model
-away, and none rewrites. human-voice ships a linter too (71 checks, zero
-dependencies, ready for CI), but the linter is the floor, not the product.
-
-**Detectors only judge.** They can't fix anything, and they misfire on careful
-non-native writers. human-voice treats a detector as a gate, never as ground
-truth. Point it at GPTZero, Originality, Sapling or Winston and the rewrite loops
-until the text clears or stops improving.
-
-The full survey covers about a hundred tools and papers, including what got
-tested and thrown out: [docs/comparison.md](docs/comparison.md).
-
-</details>
-
-**What it won't do.** No Unicode homoglyphs, no zero-width characters, no
-deliberate typos, no synonym swaps that degrade meaning, and never an invented
-fact or a faked quote. Passing a detector is a side effect of good writing rather
-than the objective.
-
-<details>
-<summary><b>All the docs</b></summary>
-<br>
-
-| | |
-|---|---|
-| [Getting started](docs/getting-started.md) | three paths, five minutes each |
-| [Examples](docs/examples.md) | ten before/after pairs with live scores |
-| [Install](docs/install.md) | every agent, every provider, MCP, chat apps, Python |
-| [Usage](docs/usage.md) | modes, registers, the linter, autofix, detector gate, scoring |
-| [Evidence](docs/evidence.md) | what detectors respond to, and the measured results |
-| [Comparison](docs/comparison.md) | humanizers, linters, detectors, and the full survey |
-| [SKILL.md](skills/human-voice/SKILL.md) | the rules themselves |
-| [Eval](eval/EVAL.md) | corpus, method, and every number |
-
-</details>
+Docs: [getting started](docs/getting-started.md) ·
+[examples](docs/examples.md) · [install](docs/install.md) ·
+[usage](docs/usage.md) · [evidence](docs/evidence.md) ·
+[comparison](docs/comparison.md) · [the rules](skills/human-voice/SKILL.md) ·
+[the eval](eval/EVAL.md)
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). `make
-test` runs the suite, which CI runs on Python 3.8 through 3.13.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+`make test` runs the suite, which CI runs on Python 3.8 through 3.13.
 
-The v0.4 recalibration ranks tells by what readers *cite* as AI rather than what
-a scanner *matches*, drawing on
+Tells are weighted by how often readers cite them as AI, following
 [vibecoded-design-tells](https://github.com/JCarterJohnson/vibecoded-design-tells)
-and [oberskills](https://github.com/ryanthedev/oberskills), both MIT, plus the
-~90k-post study behind them. MIT licensed, see [LICENSE](LICENSE).
+and [oberskills](https://github.com/ryanthedev/oberskills) (both MIT) and the
+~90k-post study behind them. human-voice is MIT licensed; see [LICENSE](LICENSE).

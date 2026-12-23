@@ -194,7 +194,7 @@ will stop a machine-shaped doc from merging.
 
 ## Where to next
 
-The [examples](examples.md) show ten before/after pairs with live scores. For
+The [examples](examples.md) show eleven before/after pairs with live scores. For
 modes, registers, autofix and how scoring works, read [Usage](usage.md). MCP
 servers, chat apps, all seventeen providers and the Python API are in
 [Install](install.md).

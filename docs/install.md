@@ -6,6 +6,13 @@ Every route below runs the same [SKILL.md](../skills/human-voice/SKILL.md), so a
 rewrite follows the same rules whichever agent or model does the writing.
 Everything runs on the Python standard library. There's nothing to `pip install`.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/everywhere-dark.svg">
+    <img alt="One SKILL.md reaches coding agents, model APIs, MCP clients and chat apps." src="assets/everywhere-light.svg" width="100%">
+  </picture>
+</p>
+
 - [Coding agents](#coding-agents)
 - [Any model through its API](#any-model-through-its-api)
 - [MCP clients](#mcp-clients)
@@ -58,6 +65,13 @@ gemini extensions install https://github.com/stephenoffer/human-voice
 ```
 
 ## Any model through its API
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/loop-dark.svg">
+    <img alt="The rewrite loop: draft, lint, rewrite with any model, then check score, facts and detector. A pass that falls short sends its report back to the model." src="assets/loop-light.svg" width="100%">
+  </picture>
+</p>
 
 `humanize.py` runs the skill's procedure when there's no agent to run it. It
 lints the draft, sends the skill and the report to the model, then lints the

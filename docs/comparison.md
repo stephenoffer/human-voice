@@ -5,6 +5,24 @@
 Three different markets get confused with each other. Here is where this sits in
 each.
 
+<!-- human-voice: ignore-start formatting -->
+
+| | human-voice | Humanizer apps | Prose linters | AI detectors |
+|---|:-:|:-:|:-:|:-:|
+| Rewrites the text | ✓ | ✓ | ✗ | ✗ |
+| Fixes structure and rhythm, not just words | ✓ | ◐ | ✗ | ✗ |
+| Proves numbers, quotes, links and citations survived | ✓ | ✗ | ✗ | ✗ |
+| Marks a missing fact instead of inventing one | ✓ | ✗ | ✗ | ✗ |
+| Never uses homoglyphs, typos or synonym mangling | ✓ | ◐ | ✓ | ✓ |
+| Writes to the genre: docs, marketing, email, fiction | ✓ | ◐ | ◐ | ✗ |
+| Works with your model and your agent | ✓ | ✗ | ✓ | ✗ |
+| Open source, free, runs offline | ✓ | ✗ | ✓ | ✗ |
+| Published eval on prose a current model writes | ✓ | ✗ | ✗ | ◐ |
+
+<!-- human-voice: ignore-end -->
+
+✓ yes · ◐ partly or sometimes · ✗ no
+
 ## Prose linters (what human-voice is closest to)
 
 | Tool | Catches | Misses |
