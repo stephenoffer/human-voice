@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json as _json
 import os
+import time
 
 
 def _sapling_body(text):
@@ -40,6 +41,13 @@ def _sapling_body(text):
     return body
 
 
+def _pangram_body(text):
+    """Pangram's model card lists code, markup and Markdown as out of scope, so
+    only the prose goes. The model is named explicitly, as its docs ask."""
+    from .core.document import Document
+    return {"text": Document(text).metric_prose, "model": "pangram-4"}
+
+
 # Each entry: how to build the POST, and where p(AI) lives in the response.
 DETECTORS: dict = {
     "GPTZERO_API_KEY": {
@@ -47,7 +55,11 @@ DETECTORS: dict = {
         "url": "https://api.gptzero.me/v2/predict/text",
         "headers": lambda key: {"x-api-key": key, "Content-Type": "application/json"},
         "body": lambda text: {"document": text},
-        "path": ("documents", 0, "completely_generated_prob"),
+        # Current docs (docs.gptzero.me, Dec 2026): class_probabilities with
+        # human/ai/mixed keys in [0,1]. The older completely_generated_prob is
+        # read if a response still carries it.
+        "path": ("documents", 0, "class_probabilities", "ai"),
+        "fallback_paths": (("documents", 0, "completely_generated_prob"),),
     },
     "ORIGINALITY_API_KEY": {
         "name": "Originality.ai",
@@ -73,6 +85,18 @@ DETECTORS: dict = {
         # Winston reports a 0-100 "human score"; normalized in probe().
         "path": ("score",),
         "human_scale_100": True,
+    },
+    "PANGRAM_API_KEY": {
+        "name": "Pangram",
+        "url": "https://text.external-api.pangram.com/task",
+        "headers": lambda key: {"x-api-key": key, "Content-Type": "application/json"},
+        "body": _pangram_body,
+        # Asynchronous (docs.pangram.com, Dec 2026): POST returns a task_id, then
+        # GET /task/{id} until stage is STAGE_SUCCESS. fraction_ai is the share of
+        # the text classified AI-generated; AI-assisted is reported separately.
+        "path": ("fraction_ai",),
+        "poll": {"id": ("task_id",), "url": "https://text.external-api.pangram.com/task/%s",
+                 "stage": ("stage",), "done": "STAGE_SUCCESS", "failed": "STAGE_FAILED"},
     },
 }
 # Generic alias so a provider this table does not know can still be pointed at
@@ -114,7 +138,36 @@ def dig(payload, path):
     return node
 
 
-def probe(text, api_key=None, key_var=None, timeout=30, opener=None):
+def _request(url, data, headers, timeout, opener):
+    """POST when `data` is given, GET otherwise; decoded JSON either way."""
+    if opener is not None:
+        return opener(url, data, headers, timeout)
+    import urllib.request
+    req = urllib.request.Request(url, data=data, headers=headers,
+                                 method="POST" if data is not None else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return _json.load(resp)
+
+
+def _await_task(spec, first, headers, timeout, opener, interval):
+    """Poll an asynchronous detector until its task finishes or `timeout` passes."""
+    poll = spec["poll"]
+    task_id = dig(first, poll["id"])
+    deadline = time.monotonic() + timeout
+    payload = first
+    while True:
+        stage = payload.get("stage") if isinstance(payload, dict) else None
+        if stage == poll["done"]:
+            return payload
+        if stage == poll["failed"]:
+            raise ValueError("detector task %s failed" % task_id)
+        if time.monotonic() > deadline:
+            raise TimeoutError("detector task %s did not finish in %ss" % (task_id, timeout))
+        time.sleep(interval)
+        payload = _request(poll["url"] % task_id, None, headers, timeout, opener)
+
+
+def probe(text, api_key=None, key_var=None, timeout=30, opener=None, poll_interval=1.0):
     """Return p(AI) in [0,1] for `text` from the configured external detector.
 
     `opener` is an injection point for tests: any callable taking (url, data,
@@ -139,16 +192,22 @@ def probe(text, api_key=None, key_var=None, timeout=30, opener=None):
     headers = spec["headers"](api_key)
     data = _json.dumps(body).encode("utf-8")
 
-    if opener is not None:
-        payload = opener(spec["url"], data, headers, timeout)
-    else:
-        import urllib.request
-        req = urllib.request.Request(spec["url"], data=data, headers=headers,
-                                     method="POST")
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            payload = _json.load(resp)
+    payload = _request(spec["url"], data, headers, timeout, opener)
+    if spec.get("poll"):
+        payload = _await_task(spec, payload, headers, timeout, opener, poll_interval)
 
-    value = float(dig(payload, spec["path"]))
+    try:
+        raw = dig(payload, spec["path"])
+    except KeyError:
+        for path in spec.get("fallback_paths", ()):
+            try:
+                raw = dig(payload, path)
+                break
+            except KeyError:
+                continue
+        else:
+            raise
+    value = float(raw)
     if spec.get("human_scale_100"):
         # A 0-100 "how human is this" score inverts into p(AI).
         value = 1.0 - (value / 100.0)

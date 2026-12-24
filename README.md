@@ -144,7 +144,7 @@ It writes to the genre. A technical report stays professional while a landing
 page talks to "you". Eleven registers share a core of tells that get fixed in
 all of them.
 
-Point it at GPTZero, Originality, Sapling or Winston and it keeps rewriting
+Point it at GPTZero, Pangram, Originality, Sapling or Winston and it keeps rewriting
 until the text clears or stops improving. Calibrate the detector on writing you
 know is human first, since some misfire on careful non-native writers.
 

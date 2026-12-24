@@ -130,7 +130,7 @@ classifier. Only a real detector can answer that question, so the skill can ask
 one:
 
 ```bash
-export GPTZERO_API_KEY=...   # or ORIGINALITY_API_KEY, SAPLING_API_KEY, WINSTON_API_KEY
+export GPTZERO_API_KEY=...   # or PANGRAM_API_KEY, ORIGINALITY_API_KEY, SAPLING_API_KEY, WINSTON_API_KEY
 python3 skills/human-voice/scripts/verify_detector.py --before draft.md rewrite.md
 python3 skills/human-voice/scripts/verify_detector.py --max-p-ai 0.05 --json rewrite.md
 ```

@@ -105,7 +105,7 @@ TOOLS = [
     },
     {
         "name": "verify_detector",
-        "description": "Ask a real external AI detector (GPTZero, Originality, Sapling, or "
+        "description": "Ask a real external AI detector (GPTZero, Pangram, Originality, Sapling, or "
                        "Winston, whichever key is configured) whether text still reads as AI.",
         "inputSchema": {"type": "object", "properties": {
             "text": {"type": "string"},

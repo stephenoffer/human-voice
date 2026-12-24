@@ -154,7 +154,7 @@ gives it measurements it can't make by reading.
 | `get_skill` | the instructions, or one reference file |
 | `lint_prose` | the floor score and every tell, with fixes |
 | `check_invariants` | numbers, dates, quotes, links, code and citations lost or added by a rewrite, plus a non-blocking review list of flipped negations, dropped hedges and new names |
-| `verify_detector` | asks GPTZero, Originality, Sapling or Winston, if a key is set |
+| `verify_detector` | asks GPTZero, Pangram, Originality, Sapling or Winston, if a key is set |
 | `humanize` | hands the whole loop to a second model through the provider layer |
 
 The installer prints the exact config for your client:

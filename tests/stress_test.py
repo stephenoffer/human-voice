@@ -1545,6 +1545,33 @@ finally:
     if _saved_ver is not None:
         os.environ["SAPLING_MODEL_VERSION"] = _saved_ver
 
+# GPTZero's current shape (class_probabilities) is read first, the old field second.
+_pg = _D.probe("t", "k", "GPTZERO_API_KEY", opener=lambda u, d, h, t: {
+    "documents": [{"class_probabilities": {"human": 0.1, "ai": 0.62, "mixed": 0.28},
+                   "completely_generated_prob": 0.99}]})
+check("gptzero_reads_class_probabilities", abs(_pg - 0.62) < 1e-9, "got %r" % _pg)
+
+# Pangram is asynchronous: POST a task, poll it, read fraction_ai. Markdown is
+# stripped before sending, as its model card asks.
+_pang = {"calls": []}
+def _pangram_opener(u, d, h, t):
+    _pang["calls"].append((u, json.loads(d) if d else None))
+    if d is not None:
+        return {"task_id": "t1", "stage": "STAGE_PENDING"}
+    if len(_pang["calls"]) < 3:
+        return {"task_id": "t1", "stage": "STAGE_RUNNING"}
+    return {"task_id": "t1", "stage": "STAGE_SUCCESS", "fraction_ai": 0.25}
+_pp = _D.probe("# Title\n\nSome **bold** prose here.\n\n```\ncode()\n```\n", "k",
+               "PANGRAM_API_KEY", opener=_pangram_opener, poll_interval=0)
+check("pangram_polls_and_reads_fraction_ai", abs(_pp - 0.25) < 1e-9 and len(_pang["calls"]) == 3,
+      "got %r after %d calls" % (_pp, len(_pang["calls"])))
+_sent_text = _pang["calls"][0][1]["text"]
+check("pangram_gets_prose_only", "```" not in _sent_text and "code()" not in _sent_text
+      and _pang["calls"][0][1]["model"] == "pangram-4", repr(_sent_text))
+check("pangram_failed_task_raises", _raises(ValueError, lambda: _D.probe(
+    "t", "k", "PANGRAM_API_KEY", poll_interval=0,
+    opener=lambda u, d, h, t: {"task_id": "t2", "stage": "STAGE_FAILED"})))
+
 # Probability plumbing, including the 0-100 human-scale inversion.
 _p = _D.probe("t", "k", "GPTZERO_API_KEY",
               opener=lambda u, d, h, t: {"documents": [{"completely_generated_prob": 0.87}]})
