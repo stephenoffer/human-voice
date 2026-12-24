@@ -243,8 +243,8 @@ class SuperlativeCreepCheck(DensityCheck):
 
 
 # Default AI character names and reflexive honorifics (fiction/creative tell).
-# "Elara" ran ~49,000x the human rate in one 2025 open model's fiction
-# (slop-score); the others are the long-standing defaults.
+# "Elara" is on sam-paech/slop-score's list of words over-represented in model
+# fiction against a human baseline; the others are the long-standing defaults.
 DEFAULT_NAME_RE = re.compile(r"\b(Emily|Sarah|Michael|Jacob|Elena|Maya|Elara)\b")
 DR_TITLE_RE = re.compile(r"\bDr\.\s+[A-Z]")
 

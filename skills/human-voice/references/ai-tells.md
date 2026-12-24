@@ -316,6 +316,28 @@ marks the way a person does; an aside in parentheses is not a tell.
 "Want me to…?", "If you'd like, I can…", or a menu of next steps. End on the last
 real point, or one question that needs an answer.
 
+### By model family (late 2026)
+
+Knowing which model wrote a draft tells you where to look first. Treat the rates
+below as a dated snapshot: tells change between versions of the same model, and
+most of them are ordinary English that people also write. The linter scores only
+the ones that measured at zero or one hit across 1.5 million words of human text.
+
+| Model | Measured at many times the human rate | Source |
+|---|---|---|
+| GPT-6 Astra | "the X is not simply" 576x, "matters because" 357x, "rather than relying" 187x, "not simply" 157x; "does not establish" 275x its rate in Claude Opus 5.5; em-dashes at about an eighth of the human rate | Graphite, Sep and Oct 2026 |
+| Claude Opus 5 | "rather than merely" 160x, "matters because" 132x, "less like a X and more like" 105x, "looking ahead the" 33x; em-dashes at 12.9 per 1,000 words in one writer's count | Graphite; Bennett, Sep 2026 |
+| Claude Opus 5.5 | "this matters" 116x, "why _ matters" 92x; about 2.5 times the bold lead-in bullets of Opus 5 and 35% more three-part lists; two em-dashes in 57,000 words | Graphite, Oct 2026; Bennett |
+| Gemini 3.1 Pro | "is not just a X, it is" 153x, "ultimately this" 78x, "furthermore the" 43x, "absolutely essential" 32x, "profound" 25x, "remarkably" 19x | Graphite, Sep 2026 |
+| ChatGPT after GPT-5.1 | "goblin" up 175% and "gremlin" up 52% (OpenAI's count against earlier ChatGPT output, not against people) | OpenAI, Apr 2026 |
+| Research papers, all models | "rather than" went from 0.134 per 1,000 words in 2019 to 0.993 in 2026 | Zamaraeva et al., arXiv 2610.10092 |
+
+Sources: [Graphite, AI tells](https://graphite.io/five-percent/research/ai-tells);
+[Graphite, Opus 5.5 update](https://graphite.io/five-percent/research/ai-tells-opus-5-5-update);
+[Bennett](https://www.jimbobbennett.dev/blogs/claude-compare/);
+[OpenAI, where the goblins came from](https://openai.com/index/where-the-goblins-came-from/);
+[Zamaraeva et al.](https://arxiv.org/abs/2610.10092).
+
 ## 3. Diction
 
 The shallowest layer. Fix last. A swap that leaves the sentence vague is not an

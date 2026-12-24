@@ -589,14 +589,9 @@
     "closely associated with",
     "heart hammered against",
     "heart hammering against",
-    "voice dropping an octave",
-    "voice dropped an octave",
-    "like a held breath",
-    "mouth went dry",
-    "turned his head a fraction",
-    "turned her head a fraction",
-    "a breath she didn't know she was holding",
-    "a breath he didn't know he was holding"
+    "voice barely above a whisper",
+    "heart pounding in his chest",
+    "heart pounding in her chest"
   ],
   "_cliche_metaphor_note": "Domain-agnostic metaphor frames an LLM reaches for regardless of topic (construction, nature, travel, depth). Matched as phrases, not bare words, to avoid flagging legitimate literal uses ('the foundation of the house'). Suggest literal language or a domain-specific comparison.",
   "cliche_metaphor": [
@@ -907,7 +902,7 @@
     "[.?!]\\s+(?:Not|No|Never|Nothing|None)\\.\\s+(?:Not|No|Never|Nothing|None)\\.",
     "\\b(?:And|But|Because|So)\\s+\\w{1,12}\\.\\s+(?:And|But|Because|So)\\s+\\w{1,12}\\."
   ],
-  "_model_tics_note": "Phrase tics measured at many times the human rate in the 2025-26 model generation and rare in human text: the salience flag ('this matters' and 'why _ matters' at 116x and 92x the human rate in Claude Opus 5.5, Graphite, Oct 2026), the signpost reveal ('here's the catch'), 'worth flagging', 'looking ahead,'. Each pattern fired at most once across 1.5M words of human text (eval/corpus/human, esl_formal, the stdlib docstrings, 1.37M words of Homebrew READMEs). Tics that people also write at a real rate ('the honest answer is', 'genuinely', 'the real problem', 'earns its keep') are NOT here: they fired on the human corpus, so they stay in the guidance for the human read. See references/ai-tells.md, 2026 tells.",
+  "_model_tics_note": "Phrase tics measured at many times the human rate in the 2025-26 model generation and rare in human text: the salience flag ('this matters' and 'why _ matters' at 116x and 92x the human rate in Claude Opus 5.5, Graphite, Oct 2026), the signpost reveal ('here's the catch'), 'worth flagging', 'looking ahead,'. Each pattern fired at most once across 1.5M words of human text (eval/corpus/human, esl_formal, the stdlib docstrings, 1.37M words of Homebrew READMEs). Tics that people also write at a real rate ('the honest answer is', 'genuinely', 'the real problem', 'earns its keep') are NOT here: they fired on the human corpus, so they stay in the guidance for the human read. See references/ai-tells.md, 2026 tells. Added after Graphite's per-family tables (Sep 2026): 'matters because' (357x human in GPT-6 Astra, 132x in Claude Opus 5), 'distinction matters' (no human occurrences), 'ultimately this' (78x in Gemini 3.1 Pro); each had zero hits in the same 1.5M-word human sweep.",
   "model_tics_patterns": [
     "(?:^|(?<=[.!?]\\s)|(?<=\\n))(?:this|that|it) (?:really |actually )?matters\\.",
     "\\bwhy (?:this|that|it) (?:really |actually )?matters\\b",
@@ -916,9 +911,12 @@
     "\\bworth (?:flagging|stating plainly|calling out|saying out loud|being explicit about)\\b",
     "\\blooking ahead,",
     "\\bis the (?:real |big )?unlock\\b",
-    "\\bhonest caveat\\b"
+    "\\bhonest caveat\\b",
+    "\\bdistinction matters\\b",
+    "\\bmatters because\\b",
+    "\\bultimately, this\\b"
   ],
-  "_corrective_hedge_note": "The unrequested corrective hedge: the 2026 GPT-generation habit of correcting a misreading nobody made ('does not establish that', 'should not be confused with', 'should be treated as X rather than Y'). Wikipedia's Signs of AI writing gives these hedging disclaimers their own 'mid-2026-present' subsection; Graphite measured 'does not establish' at 275x more frequent in GPT-6 Astra than in Opus 5.5. Zero hits across 1.5M words of human text once 'rather than just/only' (11 Homebrew hits) was left out.",
+  "_corrective_hedge_note": "The unrequested corrective hedge: the 2026 GPT-generation habit of correcting a misreading nobody made ('does not establish that', 'should not be confused with', 'should be treated as X rather than Y'). Wikipedia's Signs of AI writing gives these hedging disclaimers their own 'mid-2026-present' subsection; Graphite measured 'does not establish' at 275x more frequent in GPT-6 Astra than in Opus 5.5. Zero hits across 1.5M words of human text once 'rather than just/only' (11 Homebrew hits) was left out. Also 'less like a X and more like' (105x in Opus 5) and 'the X is not simply' (576x in Astra), both zero in the human sweep.",
   "corrective_hedge_patterns": [
     "\\b(?:does|do|did) not (?:by itself |on its own |alone |necessarily )?establish (?:that|whether)\\b",
     "\\bavailable (?:information|evidence|sources|records) (?:does|do) not\\b",
@@ -927,7 +925,9 @@
     "\\bshould be (?:understood|treated|read|seen|regarded) as\\b[^.\\n]{0,80}\\brather than\\b",
     "\\brather than (?:merely|simply)\\b",
     "\\bnot (?:merely|simply) (?:a|an|the|as)\\b",
-    "\\bis best (?:understood|read|seen|described) as\\b"
+    "\\bis best (?:understood|read|seen|described) as\\b",
+    "\\bless like (?:a|an|the)\\b[^.\\n]{1,40}?\\band more like\\b",
+    "\\bthe \\w+ is not simply\\b"
   ],
   "_agent_narration_note": "What a coding or research agent leaves in its handoff: narration of its own process ('let me take a look', 'now let me'), and completion claims stated as fact rather than shown ('I've successfully...', 'verified working', 'all issues have been fixed'). in a 2026 AppWorld study, 75.8% of the failed agent runs that reported a status reported success (arXiv 2606.09863), so a completion claim with no evidence beside it is the thing a reader learns to distrust. Zero hits across 1.5M words of human text. 'production-ready', 'fully functional' and 'would you like me to' were measured and left out: they fired on human READMEs and a human email.",
   "agent_narration_patterns": [
