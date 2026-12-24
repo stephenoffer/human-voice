@@ -431,6 +431,25 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(len(r["passes"]), 2)
         self.assertTrue(r["invariants"]["review"])
 
+    def test_second_reader_kept_only_when_no_gate_gets_worse(self):
+        tic = self.after.rstrip() + "\n\nThis matters. Why this matters is simple.\n"
+        rec = Recorder([reply_for(tic), reply_for(self.after)])
+        r = humanize(self.before, model="openai/gpt-5.6", register="technical", opener=rec,
+                     env=KEYS, second_model="claude-sonnet-5")
+        self.assertTrue(r["second_reader"]["kept"])
+        self.assertEqual(r["rewrite"].strip(), self.after.strip())
+        self.assertTrue(rec.calls[-1]["url"].endswith("/messages"))  # the other family
+        self.assertIn("Second reader", rec.calls[-1]["body"]["messages"][0]["content"])
+        # A second reader that loses a fact is thrown away, and the first rewrite stands.
+        src = self.after + "\n\nThe p99 held at 340 ms.\n"
+        rec = Recorder([reply_for(src), reply_for(self.after)])
+        r = humanize(src, model="openai/gpt-5.6", register="technical", opener=rec,
+                     env=KEYS, second_model="claude-sonnet-5")
+        self.assertFalse(r["second_reader"]["kept"])
+        self.assertIn("a fact changed", r["second_reader"]["reason"])
+        self.assertIn("340 ms", r["rewrite"])
+        self.assertTrue(r["accepted"])
+
     def test_generate_reviews_only_invented_names(self):
         brief = "Write a short note saying the cache TTL never drops below 30 seconds."
         draft = "The cache TTL stays at 30 seconds or more. The change came from Globex."

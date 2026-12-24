@@ -76,11 +76,63 @@ def _detector_probe(text, max_p_ai):
             "detector": D.DETECTORS[var]["name"]}
 
 
+def _check_invariants(mode, text, rewrite, context):
+    """The fact check for one pass. In generate mode a draft need not repeat every
+    number in its brief, but it may not state one the brief and context never
+    supplied, and only the names it invented are worth a second look."""
+    if mode == "fix":
+        return invariants.compare(text, rewrite, context)
+    inv = invariants.compare("%s\n\n%s" % (text, context or ""), rewrite)
+    inv["missing"] = {}
+    inv["ok"] = not inv["added"]
+    inv["review"] = [r for r in inv["review"]
+                     if r.startswith("proper nouns the source never named")]
+    return inv
+
+
+def _second_reader(model, system, text, mode, result, *, register, dialect, depth,
+                   context, patterns, source_name, verify, max_p_ai, call):
+    """One span-level pass by a model from another family. Returns (candidate or
+    None, info): the candidate only when no gate got worse than the first result."""
+    first = result["rewrite"]
+    _, report = lint_text(first, register, patterns, dialect, "first rewrite")
+    task = prompt.build_task(first, "fix", register, depth, context, report, None,
+                             source_name, note=prompt.SECOND_READER_NOTE)
+    info = {"model": model, "kept": False}
+    try:
+        completion = call(model, system, [{"role": "user", "content": task}])
+    except ProviderError as exc:
+        info["reason"] = "provider error: %s" % exc
+        return None, info
+    info["model"] = "%s/%s" % (completion.provider, completion.model)
+    rewrite, audit, fmt_err = prompt.parse_response(completion.text, first)
+    if fmt_err or completion.truncated:
+        info["reason"] = fmt_err or "response truncated"
+        return None, info
+    after, _ = lint_text(rewrite, register, patterns, dialect, "second reader")
+    inv = _check_invariants(mode, text, rewrite, context)
+    det = _detector_probe(rewrite, max_p_ai) if verify else None
+    info["score"] = after["score"]
+    worse = [why for bad, why in (
+        (not inv["ok"], "a fact changed"),
+        (after["score"] > result["after"]["score"], "the score rose"),
+        (len(inv["review"]) > len(result["invariants"]["review"]), "more meaning questions"),
+        (verify and result["detector"] not in (None, "not run")
+         and result["detector"].get("clear") and not (det or {}).get("clear"),
+         "the detector no longer clears")) if bad]
+    if worse:
+        info["reason"] = "kept the first rewrite: " + ", ".join(worse)
+        return None, info
+    info["kept"] = True
+    return {"rewrite": rewrite, "audit": audit or result["audit"], "after": after,
+            "inv": inv, "detector": det}, info
+
+
 def humanize(text, model=None, mode="fix", register="auto", depth="standard",
              dialect=None, context=None, max_passes=3, target_score=DEFAULT_TARGET,
              references="core", verify=False, max_p_ai=0.10, max_tokens=None,
              temperature=None, base_url=None, path_hint=None, source_name="pasted text",
-             opener=None, env=None, log=None):
+             opener=None, env=None, log=None, second_model=None):
     """Run the rewrite loop and return a result dict.
 
     The dict always carries the best rewrite found, the audit that came with it,
@@ -138,18 +190,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
             continue
 
         after, after_report = lint_text(rewrite, register, patterns, dialect, "rewrite")
-        if mode == "fix":
-            inv = invariants.compare(text, rewrite, context)
-        else:
-            # A draft need not repeat every number in its brief, but it may not
-            # state one that neither the brief nor the context supplied.
-            inv = invariants.compare("%s\n\n%s" % (text, context or ""), rewrite)
-            inv["missing"] = {}
-            inv["ok"] = not inv["added"]
-            # A draft is not a sentence-for-sentence copy of its brief, so only
-            # the names it invented are worth a second look.
-            inv["review"] = [r for r in inv["review"]
-                             if r.startswith("proper nouns the source never named")]
+        inv = _check_invariants(mode, text, rewrite, context)
         det = _detector_probe(rewrite, max_p_ai) if verify else None
         det_ok = det is None or det.get("clear") is True or det.get("status") == "error"
 
@@ -205,7 +246,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
     accepted = (rec["invariants_ok"] and not rec["truncated"]
                 and (rec["detector"] is None or rec["detector"].get("clear") is True)
                 and rec["score"] <= target_score)
-    return {
+    result = {
         "schema_version": 1,
         "provider": provider, "model": model_id,
         "mode": mode, "register": register, "depth": depth,
@@ -217,6 +258,32 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
         "detector": rec["detector"] if verify else "not run",
         "passes": passes, "best_pass": rec["pass"],
     }
+    if second_model:
+        say("second reader: calling %s" % second_model)
+
+        def call(m, sys_prompt, msgs):
+            return chat(m, sys_prompt, msgs, max_tokens=max_tokens, temperature=temperature,
+                        env=env, opener=opener, base_url=base_url)
+
+        cand, info = _second_reader(
+            second_model, system, text, mode, result, register=register, dialect=dialect,
+            depth=depth, context=context, patterns=patterns, source_name=source_name,
+            verify=verify, max_p_ai=max_p_ai, call=call)
+        say("second reader: %s" % ("kept, score %.1f" % info["score"] if info["kept"]
+                                   else info.get("reason", "not kept")))
+        result["second_reader"] = info
+        if cand:
+            inv = cand["inv"]
+            result.update(rewrite=cand["rewrite"], audit=cand["audit"], after=cand["after"])
+            result["invariants"] = {"invariants_ok": inv["ok"], "missing": inv["missing"],
+                                    "added": inv["added"], "review": inv["review"],
+                                    "placeholders": inv["placeholders"]}
+            if verify:
+                result["detector"] = cand["detector"]
+            det = result["detector"]
+            result["accepted"] = (inv["ok"] and cand["after"]["score"] <= target_score
+                                  and (not verify or det is None or det.get("clear") is True))
+    return result
 
 
 __all__ = ["DEFAULT_TARGET", "humanize", "lint_text", "load_linter_config"]

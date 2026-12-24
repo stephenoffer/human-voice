@@ -119,6 +119,7 @@ finds a key for. A bare model id works when its prefix names the vendor
 | `--register`, `--depth`, `--dialect` | same meanings as in the skill ([Usage](usage.md)) |
 | `--passes N`, `--target SCORE` | loop limit (default 3) and acceptance score (default 5) |
 | `--verify` | also gate on an external detector |
+| `--second-model provider/model` | one more span-level pass by a model from another family, kept only if no fact changes and no gate gets worse |
 | `--json` | every pass's score, invariant diff and token usage |
 | `--references none\|core\|all` | how much of the reference material to send (default core) |
 | `--print-prompt chat\|api`, `--which`, `--list-providers` | inspect without calling a model |

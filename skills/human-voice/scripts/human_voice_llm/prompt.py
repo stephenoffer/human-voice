@@ -129,15 +129,29 @@ def build_system_prompt(target="api", references="core", skill_dir=SKILL_DIR):
     return "\n\n".join(parts) + "\n"
 
 
+SECOND_READER_NOTE = """\
+# Second reader
+
+A model from a different family already rewrote the author's text, and the
+draft below is that rewrite. A model tends not to see its own family's tells,
+which is why you are reading it. Edit spans, not the document: change only what
+still reads machine-written and return the rest exactly as it is. Every fact
+stays. If nothing needs changing, return the draft unchanged and say so in the
+audit."""
+
+
 def build_task(text, mode="fix", register="auto", depth="standard", context=None,
-               lint_report=None, inferred=None, source_name="pasted text"):
-    """The first user message of a rewrite run."""
+               lint_report=None, inferred=None, source_name="pasted text", note=None):
+    """The first user message of a rewrite run. `note` is extra framing that
+    precedes the draft, such as SECOND_READER_NOTE."""
     fields = ["mode: %s" % mode,
               "register: %s%s" % (register, (" (inferred by the linter: %s)" % inferred)
                                   if inferred else ""),
               "depth: %s" % depth,
               "source: %s" % source_name]
     msg = ["# Task", "\n".join(fields)]
+    if note:
+        msg.append(note)
     if context:
         msg += ["# Author context (real material you may use; nothing outside it or "
                 "the draft may be stated as fact)", context.strip()]

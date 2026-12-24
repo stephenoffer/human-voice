@@ -47,6 +47,10 @@ def build_parser():
     m.add_argument("--max-tokens", type=int, help="output token budget per call")
     m.add_argument("--temperature", type=float,
                    help="sampling temperature (omitted by default; reasoning models reject it)")
+    m.add_argument("--second-model", metavar="MODEL",
+                   help="after the loop, one span-level pass by a model from another family "
+                   "(a model tends to miss its own family's tells); kept only if no gate "
+                   "gets worse")
     m.add_argument("--references", choices=sorted(prompt.REFERENCE_SETS), default="core",
                    help="reference files appended to the prompt (default core, ~30k tokens "
                    "total; use none for small local context windows)")
@@ -155,7 +159,8 @@ def main(argv=None):
             max_tokens=args.max_tokens, temperature=args.temperature,
             base_url=args.base_url,
             path_hint=None if args.input == "-" else args.input,
-            source_name="pasted text" if args.input == "-" else args.input, log=log)
+            source_name="pasted text" if args.input == "-" else args.input, log=log,
+            second_model=args.second_model)
     except (ProviderError, ValueError, OSError) as exc:
         err.write("human-voice: error: %s\n" % exc)
         return EXIT_ERROR
