@@ -4,6 +4,65 @@ All notable changes to the human-voice skill and its linter are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 track `.claude-plugin/plugin.json`.
 
+## [0.11.0]
+
+Everything 0.10.0 left open, closed or measured and set aside.
+
+### A front page that practices what it preaches
+
+The README had the shape it tells writers to drop: an anchor nav bar, seven
+sections, five collapsibles and a checkmark matrix. It now opens on a two-line
+hook with the before/after right under it. The fact check gets its own section. 1,542 prose words became about 970. The matrix moved to
+`docs/comparison.md` and two diagrams to `docs/install.md`. CI's Python 3.8 and
+3.9 jobs, which had failed at setup since `ubuntu-latest` moved to 26.04, run on
+`ubuntu-24.04` again.
+
+### SKILL.md, a fifth smaller
+
+SKILL.md loads in full every time the skill triggers. It went from 1,243 lines
+to 986 without losing a sentence: the tell tiers moved verbatim to
+`references/tell-tiers.md` and the tool explanations to `references/tools.md`,
+leaving an index and the operating rules. A script confirmed every removed line
+landed in a reference. Both files join the API prompt, so `humanize.py` sends
+the same content.
+
+### The author's voice and a second reader
+
+`humanize.py --voice FILE` passes samples of the author's own writing to the
+model as a guide to how they sound. Any eight-word run the rewrite copies from
+them becomes a review item. In one 2026 study, the frontier model that mimicked
+best also copied sample sentences far beyond human rates.
+
+`--second-model` sends the finished rewrite to a model from another family for
+one span-level pass. The result is kept only if no fact changed, the score did
+not rise and no new meaning questions appeared.
+
+Measured and rejected: a "sounds like you" score. On the repo's single-author
+corpus a function-word distance put the author's own held-out writing farther
+from their profile than model-style prose (AUC 0.14, and 0.46 even at ~950-word
+units). The negative result is in `references/competitive-landscape.md`.
+
+### Sharper checks and two corrections
+
+Each of these was measured before it shipped.
+
+- The fact guard flags a name swapped at the start of a surviving sentence
+  ("Acme audits" to "Globex audits"), with zero false items on the 29 shipped
+  pairs. A broader version that flagged any new capitalized opener was dropped.
+- Four-item lists no longer read as triads. The regex could start mid-list.
+- Five phrases from Graphite's per-model tables joined `model_tics` and
+  `corrective_hedge` after measuring zero hits in 1.5M words of human text, and
+  `references/ai-tells.md` has a per-family table with sources.
+- The flatness warning on the `style:` line misfired on documentation: 89% of
+  110 human READMEs fall below its essay-based range. It now says so.
+- `SAPLING_MODEL_VERSION` pins Sapling's detector model. A calibration then
+  stays valid.
+- The stress suite's two timing checks use CPU time; on a loaded machine the
+  wall-clock versions failed with no change to the code.
+- Correction: eight of the ten fiction phrases 0.10.0 added could not be
+  sourced. They are gone. So is the "Elara ~49,000x" figure from a code
+  comment.
+
 ## [0.10.0]
 
 A December 2026 pass over what changed in the field since September: four

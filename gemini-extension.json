@@ -1,6 +1,6 @@
 {
   "name": "human-voice",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Rewrite or generate prose so it does not read as AI-written, without altering facts, numbers, code, or citations. Bundles the human-voice skill and an MCP server with the floor linter and invariant check.",
   "mcpServers": {
     "human-voice": {

@@ -1,5 +1,5 @@
 {
-  "version": "0.10.0",
+  "version": "0.11.0",
   "updated": "2026-12-23",
   "_notes": [
     "Lexical lists are a FLOOR, not proof. Banned-word lists age: the PubMed study (arXiv 2406.07016) measured a ~25x jump in 'delves' in 2024 abstracts, and writers have since learned to avoid it. A hit raises suspicion; it never proves AI authorship, and a clean lexical pass never proves human authorship.",
