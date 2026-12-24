@@ -27,6 +27,18 @@ from __future__ import annotations
 import json as _json
 import os
 
+def _sapling_body(text):
+    """Sapling routes an unpinned request to its newest model and rescoring
+    changes with it ("Specifying a `version` turns this routing off", per its API
+    docs, Dec 2026). A calibration is a fact about one model, so pin it with
+    SAPLING_MODEL_VERSION (e.g. 20261210) once you have calibrated."""
+    body = {"text": text}
+    version = os.environ.get("SAPLING_MODEL_VERSION")
+    if version:
+        body["version"] = version
+    return body
+
+
 # Each entry: how to build the POST, and where p(AI) lives in the response.
 DETECTORS: dict = {
     "GPTZERO_API_KEY": {
@@ -47,7 +59,7 @@ DETECTORS: dict = {
         "name": "Sapling",
         "url": "https://api.sapling.ai/api/v1/aidetect",
         "headers": lambda key: {"Content-Type": "application/json"},
-        "body": lambda text: {"text": text},
+        "body": _sapling_body,
         "path": ("score",),
         "key_in_body": True,
     },

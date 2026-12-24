@@ -135,6 +135,10 @@ python3 skills/human-voice/scripts/verify_detector.py --before draft.md rewrite.
 python3 skills/human-voice/scripts/verify_detector.py --max-p-ai 0.05 --json rewrite.md
 ```
 
+Detectors change models under you. Sapling, for one, routes an unpinned request
+to its newest model, so once you have calibrated it on writing you know is human,
+pin that model with `SAPLING_MODEL_VERSION` (for example `20261210`).
+
 Exit 0 means clear, 1 means still flagged, and 2 means no detector is configured.
 Exit 2 is not a pass. While the gate returns 1 the skill keeps rewriting, and it
 stops after two passes that can't move it without damaging the prose. Until you

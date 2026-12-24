@@ -1528,6 +1528,23 @@ try:
 finally:
     os.environ.update(_saved_keys)
 
+# Sapling is pinned to a model version only when asked, so a calibration holds.
+_sent = {}
+def _capture_sapling(u, d, h, t):
+    _sent["body"] = json.loads(d)
+    return {"score": 0.1}
+_saved_ver = os.environ.pop("SAPLING_MODEL_VERSION", None)
+try:
+    _D.probe("t", "k", "SAPLING_API_KEY", opener=_capture_sapling)
+    check("sapling_unpinned_by_default", "version" not in _sent["body"])
+    os.environ["SAPLING_MODEL_VERSION"] = "20261210"
+    _D.probe("t", "k", "SAPLING_API_KEY", opener=_capture_sapling)
+    check("sapling_pinned_when_asked", _sent["body"].get("version") == "20261210")
+finally:
+    os.environ.pop("SAPLING_MODEL_VERSION", None)
+    if _saved_ver is not None:
+        os.environ["SAPLING_MODEL_VERSION"] = _saved_ver
+
 # Probability plumbing, including the 0-100 human-scale inversion.
 _p = _D.probe("t", "k", "GPTZERO_API_KEY",
               opener=lambda u, d, h, t: {"documents": [{"completely_generated_prob": 0.87}]})
