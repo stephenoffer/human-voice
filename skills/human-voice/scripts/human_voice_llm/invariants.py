@@ -16,10 +16,10 @@ almost never wrong:
 - `review` never blocks. A sentence whose content survived while its negation,
   hedge, obligation or direction did not ("Never store secrets" -> "Store
   secrets"; "may cause" -> "causes"; "rose" -> "fell"), and proper nouns that
-  appeared or vanished. At the start of a sentence a regex cannot tell
-  "Globex audits" from "Pick one", so there it only catches a swap inside a
-  sentence that otherwise survived ("Acme audits..." -> "Globex audits..."); a
-  name newly introduced at a sentence start needs the model's own claim diff. Legitimate edits trip these too ("Don't hesitate to reach
+  appeared or vanished. At the start of a sentence a capital says nothing, so
+  there it compares matched sentence pairs and asks a word list built from the
+  stdlib's docstrings whether the new opener is an ordinary word: "The team
+  audits" -> "Acme audits" is flagged, "Keep" -> "Leave" is not. Legitimate edits trip these too ("Don't hesitate to reach
   out" -> "Reach out" drops a negation and changes nothing), so they are handed to
   the model and the audit as questions, not verdicts.
 
@@ -27,11 +27,14 @@ This is still a floor. It reads tokens and sentence overlap, not meaning.
 """
 from __future__ import annotations
 
+import json
+import os
 import re
 from collections import Counter
 
 from human_voice_linter.checks.architecture.vocabulary import content_terms
 from human_voice_linter.core.check import clip
+from human_voice_linter.text.tokens import STOPWORDS
 from human_voice_linter.text.tokens import sentences as split_sentences
 
 _FENCE = re.compile(r"^(```|~~~)[^\n]*\n.*?^\1[ \t]*$", re.M | re.S)
@@ -274,6 +277,35 @@ def _changes(a, b):
     return what
 
 
+_COMMON_WORDS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                  "common_words.json")
+_PRONOUNS = frozenset(("he", "she", "it", "we", "they", "i", "you", "her", "his", "him",
+                       "them", "their", "its", "our", "my", "me", "us", "your", "this",
+                       "that", "these", "those", "who", "what", "which"))
+_common_cache: dict = {}
+
+
+def _common_words():
+    """Lowercase words seen in stdlib docstrings (eval/build_lexicon.py). An
+    empty set if the file is missing, which only makes the check quieter."""
+    if "w" not in _common_cache:
+        try:
+            with open(_COMMON_WORDS_PATH, encoding="utf-8") as fh:
+                _common_cache["w"] = frozenset(json.load(fh).get("words", ()))
+        except (OSError, ValueError, AttributeError):
+            _common_cache["w"] = frozenset()
+    return _common_cache["w"]
+
+
+def _new_name(word, src_words):
+    """True when an opening word is likely a name the source never used: not an
+    ordinary word, a pronoun or preposition, or a form of a source word."""
+    w = word.lower()
+    if not _common_words() or w in _common_words() or w in _PRONOUNS or w in STOPWORDS:
+        return False
+    return not any(s[:5] == w[:5] for s in src_words if len(s) >= 5 and len(w) >= 5)
+
+
 def _opening_name(sentence):
     """The sentence's first word when it could be a name, else None."""
     words = _WORD.findall(sentence)
@@ -293,9 +325,16 @@ def _swapped_opener(src_sent, out_sent, src_words, out_words):
     # ("Leave", "About", "Her") put five false items on the 29 shipped pairs and
     # caught nothing, so a name INTRODUCED at a sentence start stays unseen.
     a, b = _opening_name(src_sent), _opening_name(out_sent)
-    if not a or not b or a.lower() in out_words or b.lower() in src_words:
+    if not b or b.lower() in src_words or (a and a.lower() in out_words):
         return None
-    return "opening name changed (%s -> %s)" % (a, b)
+    if a:
+        return "opening name changed (%s -> %s)" % (a, b)
+    # A name the rewrite put where the source had an ordinary word ("The team
+    # audits" -> "Acme audits"). Without a word list this flagged "Leave",
+    # "About" and "Her"; the stdlib lexicon and the stem test filter those.
+    if _new_name(b, src_words):
+        return "opens with a name the source never uses (%s)" % b
+    return None
 
 
 def _review_sentences(src_prose, out_prose, known_prose=None):

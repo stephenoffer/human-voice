@@ -362,6 +362,19 @@ class InvariantTest(unittest.TestCase):
         self.assertEqual(invariants.compare(
             "Deprecating it means giving those customers a deadline soon.",
             "Killing it means giving those customers a deadline soon.")["review"], [])
+        # A name introduced where the source had an ordinary subject is flagged;
+        # an ordinary word, a pronoun or a form of a source word is not.
+        r = invariants.compare("The team audits the access logs every quarter.",
+                               "Acme audits the access logs every quarter.")
+        self.assertTrue(any("opens with a name the source never uses (Acme)" in i
+                            for i in r["review"]))
+        for src, out in (("Keep mutations on REST until the query side is stable.",
+                          "Leave mutations on REST until the query side is stable."),
+                         ("The sign she had been holding was propped against a bench.",
+                          "Her sign was propped against a bench."),
+                         ("Benchmarks published by vendors measure recall on chosen data.",
+                          "Vendor benchmarks measure recall on chosen data.")):
+            self.assertEqual(invariants.compare(src, out)["review"], [], out)
         # A cut sentence is not a flipped one: nothing to match, nothing to review.
         self.assertEqual(invariants.compare("Never store secrets in the repo. It works.",
                                             "It works.")["review"], [])

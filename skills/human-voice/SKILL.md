@@ -677,8 +677,8 @@ sentences whose wording survived while a negation, hedge, "must" or direction
 ("rose"/"fell") did not, and proper nouns that appeared or vanished. Treat each
 review item as a question (`humanize.py` asks it once before accepting a pass).
 Fix it, or keep it and say why in the audit. The
-check cannot see a name newly introduced at the start of a sentence (a swapped
-one it flags) or a claim reworded beyond
+check sees a name swapped or introduced at the start of a sentence only when the
+rest of the sentence survived, and it cannot see a claim reworded beyond
 recognition; the claim diff below is still yours. Every one of eleven commercial
 humanizers changed or dropped a checkable fact in 35-65% of the documents that
 had one, quotes most of all (arXiv 2611.00359). That is the failure this guard
