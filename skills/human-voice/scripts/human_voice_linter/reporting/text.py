@@ -76,6 +76,14 @@ def render_text(target, register, dialect, hits, report, word_count, floor_score
             "   <- below every human essay in the reference set (READMEs and"
             " reference docs usually are too; compare a pair with --baseline)"
             if report.get("stylometric_flat") else ""))
+    if "voice_gaps" in report:
+        gaps = report["voice_gaps"]
+        if gaps is None:
+            out.append("habits:  not measured; each sample and the text need 60 words or more")
+        else:
+            out.append("habits:  %s" % ("   ".join(
+                "%s %s (your samples %s-%s)" % tuple(g) for g in gaps)
+                if gaps else "inside the range of your writing samples on every habit measured"))
     out.append("detail:  %s specifics/100w (%s numbers, %s proper nouns)%s" % (
         _m("specifics_per_100"), _m("numbers"), _m("proper_nouns"),
         "   <- nothing checkable in here" if report.get("specifics_thin") else ""))

@@ -126,7 +126,55 @@ def report_stylometry(prose_text: str, report: dict, profile: dict | None = None
         report["stylometric_flat"] = True
 
 
+# Countable habits compared against the author's own writing samples. This is a
+# description, not a "sounds like you" score: on this repo's single-author corpus
+# no distance (function words, character n-grams, these habits) could tell the
+# author from the same author imitating other writers. A gap here is a fact a
+# writer can act on ("your samples average 14 words a sentence; this has 21").
+_SENT_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_CONTRACTION = re.compile(r"\b\w+['’](?:s|t|re|ve|ll|d|m)\b", re.I)
+HABITS = ("words per sentence", "commas per 1k words", "contractions per 1k words",
+          "questions per 1k words", "first person (I) per 1k words", "letters per word")
+
+
+def habits(prose_text: str) -> dict | None:
+    """The habit values for one text, or None if it is too short to measure."""
+    words = re.findall(r"[A-Za-z'’]+", prose_text)
+    sents = [s for s in _SENT_SPLIT.split(prose_text.strip()) if s.split()]
+    if len(words) < 60 or not sents:
+        return None
+    n = len(words)
+    return dict(zip(HABITS, (
+        n / len(sents), prose_text.count(",") / n * 1000,
+        len(_CONTRACTION.findall(prose_text)) / n * 1000, prose_text.count("?") / n * 1000,
+        len(re.findall(r"\bI\b", prose_text)) / n * 1000,
+        sum(len(w) for w in words) / n)))
+
+
+def habit_gaps(sample_texts, prose_text: str, slack: float = 0.15) -> list | None:
+    """Habits where the text falls outside the range of the author's samples.
+
+    Each gap is (habit, value, low, high). The range is the samples' min to max,
+    widened by `slack` of its span (or of the value, for a single sample), so one
+    sample's quirk is not a target. None when nothing usable was given.
+    """
+    measured = [h for h in (habits(t) for t in sample_texts) if h]
+    mine = habits(prose_text)
+    if not measured or not mine:
+        return None
+    gaps = []
+    for name in HABITS:
+        vals = [h[name] for h in measured]
+        lo, hi = min(vals), max(vals)
+        pad = slack * ((hi - lo) or max(abs(hi), 1.0))
+        if not lo - pad <= mine[name] <= hi + pad:
+            gaps.append((name, round(mine[name], 1), round(lo, 1), round(hi, 1)))
+    return gaps
+
+
 __all__ = [
+    "habits",
+    "habit_gaps",
     "load_profile",
     "delta",
     "report_stylometry",

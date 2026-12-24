@@ -9,6 +9,8 @@ import json
 import os
 import sys
 
+from ..checks.stylometry import habit_gaps
+from ..core.document import Document
 from ..core.log import warn
 from ..engine import analyze
 from ..fixes import autofix
@@ -20,6 +22,12 @@ from .inputs import MAX_CHARS, collect_targets, read_input
 from .settings import filter_hits, resolve_register
 
 
+def add_voice_gaps(report, text, samples):
+    """Put the habit gaps against the author's samples into the metrics."""
+    report["voice_gaps"] = habit_gaps([Document(t).metric_prose for t in samples],
+                                      Document(text).metric_prose)
+
+
 def analyze_target(target, args, settings):
     """Read, analyze, filter, and score one input.
 
@@ -29,6 +37,8 @@ def analyze_target(target, args, settings):
     register, inferred = resolve_register(text, args.register,
                                           announce=not args.quiet and not args.json)
     hits, report, words = analyze(text, register, args.dialect, settings.patterns)
+    if getattr(args, "voice", None):
+        add_voice_gaps(report, text, [read_input(p) for p in args.voice])
     hits = filter_hits(hits, set(args.enable or []), set(args.disable or []))
     floor = score(hits, words, settings.weights)
     # `inferred_register` is additive and OPTIONAL: present only when --register

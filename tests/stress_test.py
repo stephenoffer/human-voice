@@ -2232,6 +2232,22 @@ check("stylometry_survives_zero_stdev",
       isinstance(_sty.delta("the the the " * 100, _bad), float),
       "a zero stdev in a caller-supplied profile must not divide by zero")
 
+# v0.11.1: habit gaps against the author's own samples. A description, not a score.
+_mine = ("I think we should ship it. I've seen this before and it's fine. Does it break "
+         "anything? No. We tried it last week, and it held. I'd go. ") * 4
+_theirs = ("The proposed change has been evaluated against the existing deployment process "
+           "and is expected to reduce operational overhead across all environments without "
+           "introducing additional risk to the release schedule or the supporting teams. ") * 4
+_gaps = _sty.habit_gaps([_mine], _theirs)
+check("habit_gaps_name_the_differences",
+      {g[0] for g in _gaps or []} >= {"words per sentence", "contractions per 1k words"},
+      "got %r" % (_gaps,))
+check("habit_gaps_quiet_on_the_same_writer", _sty.habit_gaps([_mine], _mine) == [])
+check("habit_gaps_none_when_too_short", _sty.habit_gaps(["Too short."], _mine) is None)
+_hv = run_cli(["--voice", os.path.join(EXAMPLES, "casual-after.md"),
+               os.path.join(EXAMPLES, "modern-ai-before.md")]).stdout.decode()
+check("habits_line_rendered_with_voice", "habits:" in _hv, _hv[-300:])
+
 
 # ---------------------------------------------------------------------------
 # 13. Content architecture: restatement, section balance, depth drift

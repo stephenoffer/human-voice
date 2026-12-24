@@ -23,6 +23,9 @@ def build_parser():
     ap.add_argument("--fail-over", type=float, default=None, metavar="SCORE",
                     dest="fail_over",
                     help="exit 1 when any floor score exceeds SCORE (for CI gating)")
+    ap.add_argument("--voice", action="append", metavar="FILE",
+                    help="a sample of the author's own writing (repeatable): report the "
+                         "habits where the text falls outside the samples' range")
     ap.add_argument("--baseline", metavar="FILE",
                     help="compare the input against FILE and print the score delta")
     ap.add_argument("--enable", help="comma-separated categories to keep (drop the rest)")

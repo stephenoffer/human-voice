@@ -486,6 +486,7 @@ class LoopTest(unittest.TestCase):
                      env=KEYS, voice=[sample])
         task = rec.calls[0]["body"]["messages"][1]["content"]
         self.assertIn("# The author's own writing", task)
+        self.assertIn("habits:", task)  # the baseline report compares habits too
         self.assertIn("Never copy their sentences", task)
         self.assertEqual((r["best_pass"], r["invariants"]["review"]), (2, []))
         self.assertIn("copied from the author's writing samples",

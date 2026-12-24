@@ -488,18 +488,24 @@ competing with the model's own defaults now.
   "not the author" that is an AUC of 0.14, and it reached only 0.46 at about 950
   words per unit. The model-style files here were written by the same person, so
   this is one author's evidence, but it is the centroid effect of section 11 again:
-  model prose sits near any average, a real writer's single text does not. The
-  samples ship as voice material for the model, with a copy guard, and nothing
-  scores the distance.
+  model prose sits near any average, a real writer's single text does not.
+  Three more measures were tried on the same split. Character 4-grams and a
+  function-word cosine failed the same way (AUC 0.40 and 0.38). Countable
+  surface habits (sentence length and spread, commas, contractions, questions,
+  first person, word length, vocabulary range) reached 0.79 against model-style
+  text, but only 0.42 against the corpus's non-native-English files, which the
+  same person wrote. So they measure model-likeness, not authorship. The samples
+  ship as voice material for the model, with a copy guard, and the linter's
+  `habits:` line reports where a text falls outside the samples' range as a
+  description. Nothing scores the distance.
 
 ### Where this skill is still behind
 
-- **Measuring voice match.** `humanize.py --voice` now passes the author's
-  samples and flags copied runs (Gupta and Ishihara, arXiv 2611.05771, found the
-  best apparent mimic also copied sample sentences far beyond human rates). What
-  is still missing is a measure of match that works: the function-word distance
-  failed (see Tested and rejected), and no blind human-preference test has been
-  run.
+- **Measuring voice match.** `humanize.py --voice` passes the author's samples,
+  flags copied runs, and reports habit gaps. A measure of match still needs
+  writing samples from several real authors to test against: this corpus has one,
+  and every distance tried on it measured model-likeness instead (see Tested and
+  rejected).
 - **A with-and-without benchmark on real model output.** unslop publishes one.
   This repo's corpus is hand-written and predates most of the tells above.
 - **A second pass from a different model family** (SlopMonster).

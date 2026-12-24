@@ -457,10 +457,12 @@ contractions and how hard they commit. Use them for that and nothing else. Their
 sentences are not material for this draft: in one 2026 study the frontier model
 that mimicked best also copied sample sentences far more than human authors reuse
 each other's (Gupta and Ishihara, arXiv 2611.05771). `humanize.py --voice FILE`
-passes samples to the model and flags any eight-word run the rewrite copies. There
-is no "sounds like you" score: a function-word distance was tested on this repo's
-single-author corpus and could not tell the author's held-out writing from
-model-style prose
+passes samples to the model and flags any eight-word run the rewrite copies, and
+the linter's `--voice FILE` adds a `habits:` line naming where the text falls
+outside the samples' range (words per sentence, contractions, first person and
+three more). That is a description, not a "sounds like you" score: no distance
+tested on this repo's single-author corpus could tell the author from the same
+author imitating someone else
 ([`references/competitive-landscape.md`](references/competitive-landscape.md),
 section 12).
 

@@ -38,6 +38,13 @@ author-material intake is mandatory rather than optional, because cutting tells
 from a document with no material in it just yields clean generic prose. Quote the before/after score in the
 audit (`--baseline` prints the delta directly).
 
+With `--voice FILE` (the author's own writing samples), a `habits:` line lists
+the countable habits where the text falls outside the samples' range: words per
+sentence, commas, contractions, questions, first person, letters per word. Fix the
+gaps that matter for the piece. It is not a score of how much the text sounds like
+the author; nothing measured here could be one (competitive-landscape.md,
+section 12).
+
 ## Calibrating a detector
 
 **Calibrate before you believe a detector.** Any classifier you point this at

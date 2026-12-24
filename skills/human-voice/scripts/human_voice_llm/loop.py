@@ -50,9 +50,13 @@ def load_linter_config(path_hint=None):
     return patterns, (cfg or {})
 
 
-def lint_text(text, register, patterns, dialect=None, name="text"):
-    """(payload dict, rendered report) for one text."""
+def lint_text(text, register, patterns, dialect=None, name="text", voice=None):
+    """(payload dict, rendered report) for one text. With `voice` (the author's
+    writing samples) the report carries a habits line comparing the two."""
     hits, report, words = analyze(text, register, dialect, patterns)
+    if voice:
+        from human_voice_linter.cli.commands import add_voice_gaps
+        add_voice_gaps(report, text, voice)
     weights = resolve_weights(patterns)
     floor = score(hits, words, weights)
     band = verdict_band(floor, resolve_bands(patterns))
@@ -155,7 +159,8 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
 
     before, before_report = (None, None)
     if mode == "fix":
-        before, before_report = lint_text(text, register, patterns, dialect, source_name)
+        before, before_report = lint_text(text, register, patterns, dialect, source_name,
+                                          voice=voice)
         say("before: %.1f [%s], %d words" % (before["score"], before["verdict"], before["words"]))
 
     system = prompt.build_system_prompt("api", references)
@@ -190,7 +195,8 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
                 format_error=fmt_err)})
             continue
 
-        after, after_report = lint_text(rewrite, register, patterns, dialect, "rewrite")
+        after, after_report = lint_text(rewrite, register, patterns, dialect, "rewrite",
+                                        voice=voice)
         inv = _check_invariants(mode, text, rewrite, context, voice)
         det = _detector_probe(rewrite, max_p_ai) if verify else None
         det_ok = det is None or det.get("clear") is True or det.get("status") == "error"

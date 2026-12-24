@@ -104,6 +104,7 @@ printf '%s' "$TEXT" | python3 $L -               # stdin
 | `--dialect american\|british` | also flag spelling that drifts between dialects |
 | `--fail-over SCORE` | exit 1 when any file scores above `SCORE` |
 | `--baseline FILE` | compare the input against `FILE` |
+| `--voice FILE` | a sample of the author's own writing (repeatable); a `habits:` line lists where the text falls outside the samples' range |
 | `--json`, `--sarif` | machine-readable output; SARIF shows up as code-scanning annotations |
 | `--quiet`, `--explain` | one line per file, or every hit with no per-category cap |
 | `--enable`, `--disable` | keep or drop comma-separated categories |
