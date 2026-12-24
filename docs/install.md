@@ -116,6 +116,7 @@ finds a key for. A bare model id works when its prefix names the vendor
 | `-o FILE` / `--in-place` | write the rewrite to a file, or over the input (a `.bak` is kept unless git tracks it) |
 | `--generate` | draft new copy from a brief instead of rewriting |
 | `--context FILE` | real material the rewrite may draw on (repeatable) |
+| `--voice FILE` | a sample of the author's own writing to match (repeatable); a sentence copied from it is flagged |
 | `--register`, `--depth`, `--dialect` | same meanings as in the skill ([Usage](usage.md)) |
 | `--passes N`, `--target SCORE` | loop limit (default 3) and acceptance score (default 5) |
 | `--verify` | also gate on an external detector |

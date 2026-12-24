@@ -141,7 +141,8 @@ audit."""
 
 
 def build_task(text, mode="fix", register="auto", depth="standard", context=None,
-               lint_report=None, inferred=None, source_name="pasted text", note=None):
+               lint_report=None, inferred=None, source_name="pasted text", note=None,
+               voice=None):
     """The first user message of a rewrite run. `note` is extra framing that
     precedes the draft, such as SECOND_READER_NOTE."""
     fields = ["mode: %s" % mode,
@@ -155,6 +156,12 @@ def build_task(text, mode="fix", register="auto", depth="standard", context=None
     if context:
         msg += ["# Author context (real material you may use; nothing outside it or "
                 "the draft may be stated as fact)", context.strip()]
+    if voice:
+        msg += ["# The author's own writing (samples of how they write)",
+                "Match how these read: sentence length, punctuation, contractions, how "
+                "hard they commit. Never copy their sentences; a copied run is flagged. "
+                "Nothing in them is a fact about this draft.",
+                "\n\n---\n\n".join(v.strip() for v in voice)]
     if lint_report:
         msg += ["# Baseline linter report (scripts/detect_ai_prose.py, run by the caller)",
                 "```text\n%s\n```" % lint_report.strip()]

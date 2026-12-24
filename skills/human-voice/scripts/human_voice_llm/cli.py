@@ -63,6 +63,9 @@ def build_parser():
     t.add_argument("--dialect", choices=("american", "british"))
     t.add_argument("--context", action="append", metavar="FILE",
                    help="real author material the rewrite may draw on (repeatable)")
+    t.add_argument("--voice", action="append", metavar="FILE",
+                   help="a sample of the author's own writing to match (repeatable; two or "
+                   "three work best). Its sentences are never copied; a copied run is flagged")
     g = ap.add_argument_group("gates")
     g.add_argument("--passes", type=int, default=3, help="max rewrite passes (default 3)")
     g.add_argument("--target", type=float, default=DEFAULT_TARGET,
@@ -160,7 +163,8 @@ def main(argv=None):
             base_url=args.base_url,
             path_hint=None if args.input == "-" else args.input,
             source_name="pasted text" if args.input == "-" else args.input, log=log,
-            second_model=args.second_model)
+            second_model=args.second_model,
+            voice=[_read(p) for p in args.voice] if args.voice else None)
     except (ProviderError, ValueError, OSError) as exc:
         err.write("human-voice: error: %s\n" % exc)
         return EXIT_ERROR

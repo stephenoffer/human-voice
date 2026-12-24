@@ -352,6 +352,43 @@ def _lost(kind, before, after, spelled_after, out_norm):
     return sorted((before - after).elements())
 
 
+COPY_RUN_WORDS = 8  # a shared run this long is copying, not a shared phrase
+
+
+def copied_runs(samples, rewrite, known=""):
+    """Spans of the rewrite copied word for word from the author's writing samples.
+
+    Samples teach a voice; they are not a source of sentences. A frontier model's
+    apparent style mimicry has been traced to reusing sample sentences far more
+    than human authors reuse each other's (Gupta and Ishihara, arXiv 2611.05771).
+    Runs the draft or context already shares with the samples are the author's
+    own words in both places and do not count.
+    """
+    def words(text):
+        return [w.lower().replace("’", "'") for w in _WORD.findall(_strip_markup(text)[2])]
+
+    n = COPY_RUN_WORDS
+    def grams(ws):
+        return {tuple(ws[i:i + n]) for i in range(len(ws) - n + 1)}
+
+    sample_grams = set()
+    for s in samples:
+        sample_grams |= grams(words(s))
+    copied = sample_grams - grams(words(known))
+    out_words = words(rewrite)
+    spans, i = [], 0
+    while i <= len(out_words) - n:
+        if tuple(out_words[i:i + n]) in copied:
+            j = i + n
+            while j <= len(out_words) - n + 1 and tuple(out_words[j - n + 1:j + 1]) in copied:
+                j += 1
+            spans.append(" ".join(out_words[i:j]))
+            i = j
+        else:
+            i += 1
+    return spans
+
+
 def _entity_review(src_prose, out_prose, known_prose):
     """Proper nouns that vanished from the rewrite, or that nothing sourced."""
     out_words = {w.lower() for w in _WORD.findall(out_prose)}
@@ -366,7 +403,7 @@ def _entity_review(src_prose, out_prose, known_prose):
     return items
 
 
-def compare(original, rewrite, context=None):
+def compare(original, rewrite, context=None, voice=None):
     """Report what the rewrite lost, what it introduced, and what to re-read.
 
     `missing`: invariants in the original that are absent from the rewrite.
@@ -376,8 +413,9 @@ def compare(original, rewrite, context=None):
     present in `context` (author material the caller supplied) is sourced, not
     invented. A number written out in words counts as present.
     `review`: non-blocking. Sentences whose negation, hedge, obligation or
-    direction changed while their content survived, and proper nouns that
-    appeared or vanished.
+    direction changed while their content survived, proper nouns that appeared
+    or vanished, and runs copied from the author's writing samples (`voice`, a
+    list of texts) that the draft did not already contain.
     """
     before, after = extract(original), extract(rewrite)
     sourced = extract(context) if context else None
@@ -403,6 +441,8 @@ def compare(original, rewrite, context=None):
 
     review = _review_sentences(src_prose, out_prose, known_prose) + _entity_review(
         src_prose, out_prose, known_prose)
+    for span in copied_runs(voice or (), rewrite, original + "\n" + (context or ""))[:3]:
+        review.append("copied from the author's writing samples: %r" % _clip(span, 80))
     placeholders = sorted(set(_PLACEHOLDER.findall(rewrite)))
     return {"ok": not missing and not added, "missing": missing, "added": added,
             "review": review, "placeholders": placeholders}
@@ -423,4 +463,4 @@ def summarize(result, limit=12):
     return lines
 
 
-__all__ = ["extract", "compare", "summarize"]
+__all__ = ["extract", "compare", "copied_runs", "summarize"]

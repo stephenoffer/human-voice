@@ -480,15 +480,26 @@ competing with the model's own defaults now.
   believes true is still a fact the author did not supply. This skill asks for
   it in the intake or marks the gap.
 - **Fine-tuning for a detector verdict** (prosode's pitch). Principle 8.
+- **A "sounds like you" score.** blader/humanizer and unslop match the user's
+  samples, so a function-word distance to the author's own writing was built and
+  measured. One person wrote this repo's 29 human files, which makes them a fair
+  single-author test. Each held-out file sat *farther* from a profile of the
+  other 28 (median 0.821) than the model-style files did (0.702). As a detector of
+  "not the author" that is an AUC of 0.14, and it reached only 0.46 at about 950
+  words per unit. The model-style files here were written by the same person, so
+  this is one author's evidence, but it is the centroid effect of section 11 again:
+  model prose sits near any average, a real writer's single text does not. The
+  samples ship as voice material for the model, with a copy guard, and nothing
+  scores the distance.
 
 ### Where this skill is still behind
 
-- **Voice from the user's own samples.** blader/humanizer and unslop both ship
-  it. `eval/build_profile.py` has the function-word machinery; nothing yet points
-  it at the user's writing. Gupta and Ishihara (arXiv 2611.05771, November 2026)
-  found the frontier model with the strongest apparent mimicry also copied
-  sentences from its samples far more than human authors reuse each other's, so
-  the profile needs a verbatim-overlap guard from the start.
+- **Measuring voice match.** `humanize.py --voice` now passes the author's
+  samples and flags copied runs (Gupta and Ishihara, arXiv 2611.05771, found the
+  best apparent mimic also copied sample sentences far beyond human rates). What
+  is still missing is a measure of match that works: the function-word distance
+  failed (see Tested and rejected), and no blind human-preference test has been
+  run.
 - **A with-and-without benchmark on real model output.** unslop publishes one.
   This repo's corpus is hand-written and predates most of the tells above.
 - **A second pass from a different model family** (SlopMonster).

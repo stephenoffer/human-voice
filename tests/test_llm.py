@@ -317,6 +317,18 @@ class InvariantTest(unittest.TestCase):
         # Status glyphs and bullets open a clause; "All" is not a name.
         self.assertEqual(invariants.compare("- ✅ All tests pass.", "Tests pass.")["review"], [])
 
+    def test_copied_sample_runs_are_reviewed(self):
+        sample = ("I never trust a dashboard I did not build myself, because the numbers "
+                  "always lie about the tail.")
+        src = "Dashboards hide tail latency. We should measure p99 directly."
+        out = "I never trust a dashboard I did not build myself. We should measure p99 directly."
+        r = invariants.compare(src, out, voice=[sample])
+        self.assertTrue(r["ok"])
+        self.assertTrue(any("copied from the author's writing samples" in i for i in r["review"]))
+        # The author's words already in the draft are theirs in both places.
+        both = sample + " " + src
+        self.assertEqual(invariants.compare(both, both, voice=[sample])["review"], [])
+
     def test_quotes_must_survive_and_cannot_be_invented(self):
         src = 'As Dana put it, "we shipped the wrong index twice."'
         r = invariants.compare(src, "Dana said the team shipped the wrong index more than once.")
@@ -449,6 +461,22 @@ class LoopTest(unittest.TestCase):
         self.assertIn("a fact changed", r["second_reader"]["reason"])
         self.assertIn("340 ms", r["rewrite"])
         self.assertTrue(r["accepted"])
+
+    def test_voice_samples_reach_the_model_and_copying_is_questioned(self):
+        sample = ("I never trust a dashboard I did not build myself, because the numbers "
+                  "always lie about the tail.")
+        src = ("Dashboards hide tail latency in averages. The team should measure p99 "
+               "directly every week.")
+        copied = "I never trust a dashboard I did not build myself. " + src
+        rec = Recorder([reply_for(copied), reply_for(src)])
+        r = humanize(src, model="openai/gpt-5.6", register="technical", opener=rec,
+                     env=KEYS, voice=[sample])
+        task = rec.calls[0]["body"]["messages"][1]["content"]
+        self.assertIn("# The author's own writing", task)
+        self.assertIn("Never copy their sentences", task)
+        self.assertEqual((r["best_pass"], r["invariants"]["review"]), (2, []))
+        self.assertIn("copied from the author's writing samples",
+                      rec.calls[1]["body"]["messages"][-1]["content"])
 
     def test_generate_reviews_only_invented_names(self):
         brief = "Write a short note saying the cache TTL never drops below 30 seconds."

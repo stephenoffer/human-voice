@@ -674,6 +674,19 @@ Where to get it, in order of preference:
 4. **Nowhere, so mark it.** `[SOURCE NEEDED]`, and enumerate it in the audit.
    Never fill the gap (principle 3, anti-hallucination protocol).
 
+**Samples of the author's own writing** are the best guide to how they sound. Two
+or three pieces they wrote themselves show sentence length, punctuation,
+contractions and how hard they commit. Use them for that and nothing else. Their
+sentences are not material for this draft: in one 2026 study the frontier model
+that mimicked best also copied sample sentences far more than human authors reuse
+each other's (Gupta and Ishihara, arXiv 2611.05771). `humanize.py --voice FILE`
+passes samples to the model and flags any eight-word run the rewrite copies. There
+is no "sounds like you" score: a function-word distance was tested on this repo's
+single-author corpus and could not tell the author's held-out writing from
+model-style prose
+([`references/competitive-landscape.md`](references/competitive-landscape.md),
+section 12).
+
 Ask only when it will change the output. For a short internal email, skip the
 intake and rewrite what's there. For a report, a landing page, or anything that
 will be read by someone deciding whether a person wrote it, the intake is the

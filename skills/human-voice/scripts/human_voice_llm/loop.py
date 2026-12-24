@@ -76,28 +76,28 @@ def _detector_probe(text, max_p_ai):
             "detector": D.DETECTORS[var]["name"]}
 
 
-def _check_invariants(mode, text, rewrite, context):
+def _check_invariants(mode, text, rewrite, context, voice=None):
     """The fact check for one pass. In generate mode a draft need not repeat every
     number in its brief, but it may not state one the brief and context never
     supplied, and only the names it invented are worth a second look."""
     if mode == "fix":
-        return invariants.compare(text, rewrite, context)
-    inv = invariants.compare("%s\n\n%s" % (text, context or ""), rewrite)
+        return invariants.compare(text, rewrite, context, voice=voice)
+    inv = invariants.compare("%s\n\n%s" % (text, context or ""), rewrite, voice=voice)
     inv["missing"] = {}
     inv["ok"] = not inv["added"]
     inv["review"] = [r for r in inv["review"]
-                     if r.startswith("proper nouns the source never named")]
+                     if r.startswith(("proper nouns the source never named", "copied from"))]
     return inv
 
 
 def _second_reader(model, system, text, mode, result, *, register, dialect, depth,
-                   context, patterns, source_name, verify, max_p_ai, call):
+                   context, patterns, source_name, verify, max_p_ai, call, voice=None):
     """One span-level pass by a model from another family. Returns (candidate or
     None, info): the candidate only when no gate got worse than the first result."""
     first = result["rewrite"]
     _, report = lint_text(first, register, patterns, dialect, "first rewrite")
     task = prompt.build_task(first, "fix", register, depth, context, report, None,
-                             source_name, note=prompt.SECOND_READER_NOTE)
+                             source_name, note=prompt.SECOND_READER_NOTE, voice=voice)
     info = {"model": model, "kept": False}
     try:
         completion = call(model, system, [{"role": "user", "content": task}])
@@ -110,7 +110,7 @@ def _second_reader(model, system, text, mode, result, *, register, dialect, dept
         info["reason"] = fmt_err or "response truncated"
         return None, info
     after, _ = lint_text(rewrite, register, patterns, dialect, "second reader")
-    inv = _check_invariants(mode, text, rewrite, context)
+    inv = _check_invariants(mode, text, rewrite, context, voice)
     det = _detector_probe(rewrite, max_p_ai) if verify else None
     info["score"] = after["score"]
     worse = [why for bad, why in (
@@ -132,7 +132,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
              dialect=None, context=None, max_passes=3, target_score=DEFAULT_TARGET,
              references="core", verify=False, max_p_ai=0.10, max_tokens=None,
              temperature=None, base_url=None, path_hint=None, source_name="pasted text",
-             opener=None, env=None, log=None, second_model=None):
+             opener=None, env=None, log=None, second_model=None, voice=None):
     """Run the rewrite loop and return a result dict.
 
     The dict always carries the best rewrite found, the audit that came with it,
@@ -160,7 +160,8 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
 
     system = prompt.build_system_prompt("api", references)
     messages = [{"role": "user", "content": prompt.build_task(
-        text, mode, register, depth, context, before_report, inferred, source_name)}]
+        text, mode, register, depth, context, before_report, inferred, source_name,
+        voice=voice)}]
 
     passes, best = [], None
     provider = model_id = None
@@ -190,7 +191,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
             continue
 
         after, after_report = lint_text(rewrite, register, patterns, dialect, "rewrite")
-        inv = _check_invariants(mode, text, rewrite, context)
+        inv = _check_invariants(mode, text, rewrite, context, voice)
         det = _detector_probe(rewrite, max_p_ai) if verify else None
         det_ok = det is None or det.get("clear") is True or det.get("status") == "error"
 
@@ -268,7 +269,7 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
         cand, info = _second_reader(
             second_model, system, text, mode, result, register=register, dialect=dialect,
             depth=depth, context=context, patterns=patterns, source_name=source_name,
-            verify=verify, max_p_ai=max_p_ai, call=call)
+            verify=verify, max_p_ai=max_p_ai, call=call, voice=voice)
         say("second reader: %s" % ("kept, score %.1f" % info["score"] if info["kept"]
                                    else info.get("reason", "not kept")))
         result["second_reader"] = info
