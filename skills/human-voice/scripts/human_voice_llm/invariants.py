@@ -16,9 +16,10 @@ almost never wrong:
 - `review` never blocks. A sentence whose content survived while its negation,
   hedge, obligation or direction did not ("Never store secrets" -> "Store
   secrets"; "may cause" -> "causes"; "rose" -> "fell"), and proper nouns that
-  appeared or vanished. A name that opens a sentence is not seen: a regex cannot
-  tell "Globex audits" from "Pick one", so swapped names there need the
-  model's own claim diff. Legitimate edits trip these too ("Don't hesitate to reach
+  appeared or vanished. At the start of a sentence a regex cannot tell
+  "Globex audits" from "Pick one", so there it only catches a swap inside a
+  sentence that otherwise survived ("Acme audits..." -> "Globex audits..."); a
+  name newly introduced at a sentence start needs the model's own claim diff. Legitimate edits trip these too ("Don't hesitate to reach
   out" -> "Reach out" drops a negation and changes nothing), so they are handed to
   the model and the audit as questions, not verdicts.
 
@@ -103,6 +104,19 @@ _DOWN = frozenset(("fell", "fall", "falls", "fallen", "decrease", "decreased",
                    "below", "lost", "dropped", "drop", "drops", "declined",
                    "regressed", "halved"))
 _WORD = re.compile(r"[A-Za-z][A-Za-z'’]*")
+# Common capitalized sentence openers that are not names. A matched sentence
+# pair whose first word changed between two of these is a rewording, not a swap.
+_OPENERS = frozenset((
+    "add", "after", "all", "also", "always", "any", "ask", "avoid", "before",
+    "both", "build", "call", "change", "check", "choose", "consider", "create",
+    "do", "don't", "each", "even", "every", "first", "fix", "for", "get", "give",
+    "go", "here", "however", "if", "in", "instead", "it's", "just", "keep", "let",
+    "make", "many", "most", "move", "much", "never", "next", "no", "not", "now",
+    "once", "one", "only", "our", "pick", "put", "read", "remove", "run", "see",
+    "set", "since", "so", "some", "start", "still", "stop", "take", "tell",
+    "that's", "there's", "today", "try", "turn", "two", "until", "use", "we're",
+    "what", "when", "where", "while", "why", "with", "without", "write", "yes",
+    "you", "you're", "your"))
 MIN_MATCH_TERMS = 3        # a sentence needs this many content words to be matched
 MATCH_OVERLAP = 0.6        # share of a source sentence's content words a match keeps
 MATCH_OVERLAP_BACK = 0.4   # and of the match's own, so a merged sentence is no match
@@ -260,13 +274,40 @@ def _changes(a, b):
     return what
 
 
-def _review_sentences(src_prose, out_prose):
-    """Sentences whose content survived while their polarity or direction changed."""
+def _opening_name(sentence):
+    """The sentence's first word when it could be a name, else None."""
+    words = _WORD.findall(sentence)
+    if not words or not words[0][0].isupper():
+        return None
+    w = words[0].replace("’", "'")
+    if w in _NOT_ENTITIES or w.lower() in _OPENERS or w.lower() in _NEGATORS:
+        return None
+    if w.lower().endswith(("ing", "ed", "ly")):
+        return None  # "Deprecating it means..." opens with a verb, not a name
+    return w
+
+
+def _swapped_opener(src_sent, out_sent, src_words, out_words):
+    """A matched pair whose opening name changed to one the other text never uses."""
+    # Both openers must look like names. Flagging any new capitalized opener
+    # ("Leave", "About", "Her") put five false items on the 29 shipped pairs and
+    # caught nothing, so a name INTRODUCED at a sentence start stays unseen.
+    a, b = _opening_name(src_sent), _opening_name(out_sent)
+    if not a or not b or a.lower() in out_words or b.lower() in src_words:
+        return None
+    return "opening name changed (%s -> %s)" % (a, b)
+
+
+def _review_sentences(src_prose, out_prose, known_prose=None):
+    """Sentences whose content survived while their polarity, direction or
+    opening name changed."""
     src = [s for line in _logical_lines(src_prose) for s in split_sentences(line)]
     out = [s for line in _logical_lines(out_prose) for s in split_sentences(line)]
     if len(src) > MAX_REVIEW_SENTENCES or len(out) > MAX_REVIEW_SENTENCES:
         return ["(polarity review skipped: over %d sentences)" % MAX_REVIEW_SENTENCES]
     out_terms = [content_terms(s) for s in out]
+    src_words = {w.lower().replace("’", "'") for w in _WORD.findall(known_prose or src_prose)}
+    out_words = {w.lower().replace("’", "'") for w in _WORD.findall(out_prose)}
     index = {}
     for i, terms in enumerate(out_terms):
         for t in terms:
@@ -284,6 +325,9 @@ def _review_sentences(src_prose, out_prose):
                 shared / max(len(out_terms[best]), 1) < MATCH_OVERLAP_BACK:
             continue
         what = _changes(_flags(_WORD.findall(s)), _flags(_WORD.findall(out[best])))
+        swapped = _swapped_opener(s, out[best], src_words, out_words)
+        if swapped:
+            what.append(swapped)
         if what:
             items.append("%s: %r -> %r" % ("; ".join(what), _clip(s), _clip(out[best])))
         if len(items) >= MAX_REVIEW_ITEMS:
@@ -357,7 +401,7 @@ def compare(original, rewrite, context=None):
             if new:
                 added[kind] = sorted(new)
 
-    review = _review_sentences(src_prose, out_prose) + _entity_review(
+    review = _review_sentences(src_prose, out_prose, known_prose) + _entity_review(
         src_prose, out_prose, known_prose)
     placeholders = sorted(set(_PLACEHOLDER.findall(rewrite)))
     return {"ok": not missing and not added, "missing": missing, "added": added,

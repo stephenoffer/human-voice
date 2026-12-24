@@ -343,6 +343,13 @@ class InvariantTest(unittest.TestCase):
             self.assertTrue(r["ok"], src)
             self.assertTrue(any(want in item for item in r["review"]), (want, r["review"]))
             self.assertTrue(any(line.startswith("CHECK") for line in invariants.summarize(r)))
+        # A name swapped at the start of a surviving sentence; a verb reworded there is not.
+        r = invariants.compare("Acme audits the access logs every quarter.",
+                               "Globex audits the access logs every quarter.")
+        self.assertTrue(any("opening name changed (Acme -> Globex)" in i for i in r["review"]))
+        self.assertEqual(invariants.compare(
+            "Deprecating it means giving those customers a deadline soon.",
+            "Killing it means giving those customers a deadline soon.")["review"], [])
         # A cut sentence is not a flipped one: nothing to match, nothing to review.
         self.assertEqual(invariants.compare("Never store secrets in the repo. It works.",
                                             "It works.")["review"], [])
