@@ -269,6 +269,15 @@ h_npn, _, _, _ = run_analyze("fp_proper_noun_phrase_triad",
     "We deploy on Amazon Web Services, Google Cloud Platform, and Microsoft Azure. "
     "We use New York, San Francisco, and Los Angeles offices for this work today.")
 check("fp_proper_noun_phrase_quiet", "rule_of_three" not in cats(h_npn))
+# Four-item lists are not triads. The regexes used to start mid-list and read
+# the last three items as one ("number, date, quote or citation").
+h_four, _, _, _ = run_analyze("fp_four_item_lists",
+    "It checks that no number, date, quote or citation went missing here. "
+    "Use alpha, beta, gamma and delta as names in every test fixture. "
+    "We added caching, row-level access control, encryption at rest, and audit logging. "
+    "The plan covers load testing, staged rollout, cost review, and incident drills.")
+check("fp_four_item_lists_quiet", "rule_of_three" not in cats(h_four),
+      "a list of four was read as a triad starting mid-list")
 
 # the "[inanimate thing] lives in [place]" locative is a false_agency tell
 h_loc, _, _, _ = run_analyze("tp_locative_false_agency",
@@ -2000,13 +2009,15 @@ check("autofix_preserves_invariants", _inv_fail is None,
 # Analysis stays roughly linear. The lexical lists are alternated into a handful
 # of combined regexes rather than one scan per phrase; before that, a document
 # ten times longer with a thousand-entry pattern file took far more than ten times
-# as long. A generous ceiling, because CI machines vary.
+# as long. A generous ceiling, because CI machines vary. CPU time, not wall
+# clock: a machine busy with other work slowed the wall-clock version past the
+# ceiling with no change to this code.
 _perf_unit = ("The system processes requests and returns responses to the caller. "
               "Some sentences are short. Others run considerably longer than this "
               "one does, carrying several clauses and a good deal of detail. ")
-_t0 = time.time()
+_t0 = time.process_time()
 dap.analyze(_perf_unit * 400, "technical", "american", PAT)
-_elapsed = time.time() - _t0
+_elapsed = time.process_time() - _t0
 check("analysis_is_not_quadratic", _elapsed < 10.0,
       "analyzing ~13k words took %.1fs; the lexical pass has probably regressed to "
       "one regex per phrase" % _elapsed)
@@ -2435,13 +2446,15 @@ check("arch_structure_line_rendered",
 _h, _r = _arch("Plain prose without any headings at all. " * 60)
 check("arch_no_sections_is_quiet", _r.get("sections") == 0 and not _arch_cats(_h))
 
-# Hostile input: thousands of near-identical sentences stay bounded.
-_t0 = time.time()
+# Hostile input: thousands of near-identical sentences stay bounded. CPU time,
+# for the same reason as analysis_is_not_quadratic.
+_t0 = time.process_time()
 _h, _r = _arch("# T\n\n" + "\n\n".join("## S%d\n\nThe cache service stores user session tokens for fast lookup number %d." % (i, i)
                                          for i in range(1500)))
 check("arch_bounded_on_hostile_input",
-      time.time() - _t0 < 30 and sum(1 for h in _h if h.category == "restatement") <= 40,
-      "took %.1fs" % (time.time() - _t0))
+      time.process_time() - _t0 < 30
+      and sum(1 for h in _h if h.category == "restatement") <= 40,
+      "took %.1fs of CPU" % (time.process_time() - _t0))
 
 
 # ---------------------------------------------------------------------------

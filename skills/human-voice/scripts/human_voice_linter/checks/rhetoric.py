@@ -10,14 +10,16 @@ from ..text.tokens import WORD_RE
 
 # Triads with an optional Oxford comma, joined by "and" or "or":
 # "fast, reliable, and scalable" and "fast, reliable and scalable" both match.
+# The lookbehind keeps a triad from starting mid-list, so the last three items
+# of "number, date, quote or citation" are not read as a reflexive three.
 RULE_OF_THREE_RE = re.compile(
-    r"\b([A-Za-z]+)\s*,\s+([A-Za-z]+)\s*,?\s+(?:and|or)\s+([A-Za-z]+)\b")
+    r"(?<![,;]\s)\b([A-Za-z]+)\s*,\s+([A-Za-z]+)\s*,?\s+(?:and|or)\s+([A-Za-z]+)\b")
 
 # Noun-PHRASE triads the single-word pattern misses ("encryption at rest,
 # row-level access control, and audit logging"). Members are 1-3 words; at least
 # one must be multi-word (a single-word triad is already handled above).
 NOUN_TRIAD_RE = re.compile(
-    r"\b([A-Za-z][\w-]*(?:\s+[\w-]+){0,2}),\s+([A-Za-z][\w-]*(?:\s+[\w-]+){0,2}),"
+    r"(?<![,;]\s)\b([A-Za-z][\w-]*(?:\s+[\w-]+){0,2}),\s+([A-Za-z][\w-]*(?:\s+[\w-]+){0,2}),"
     r"\s+and\s+([A-Za-z][\w-]*(?:\s+[\w-]+){0,2})\b")
 
 # Words that mark a triad member as a CLAUSE rather than a noun phrase. The
@@ -59,6 +61,23 @@ def _is_noun_phrase(member):
     if words[0] in _MEMBER_BAD_START:
         return False
     return not any(w in _CLAUSE_PRONOUNS or w in _CLAUSE_VERBS for w in words)
+
+
+def _tail_of_longer_list(text, start, first_member):
+    """True when a triad's first member is the end of an earlier list item.
+
+    The noun-triad pattern can start mid-item: in "caching, row-level access
+    control, encryption at rest, and audit logging" it matches "access control,
+    encryption at rest, and audit logging". The comma-delimited segment the first
+    member sits in ("row-level access control") is itself a noun phrase, so the
+    match is the tail of a four-item list. An introductory clause ("In 2024, we
+    added encryption at rest, ...") is not a noun phrase and stays a triad.
+    """
+    head = text[max(0, start - 80):start]
+    cut = max(head.rfind(","), head.rfind(";"))
+    if cut < 0 or any(ch in head[cut:] for ch in ".!?\n"):
+        return False
+    return _is_noun_phrase(head[cut + 1:] + first_member)
 
 
 def _distinct_by_text(matches):
@@ -144,6 +163,8 @@ class RuleOfThreeCheck(Check):
             # Proper-noun list guard (members 2/3; member 1 may be capitalized by
             # sentence position): "Slack, Google Drive, and GitHub" is a real list.
             if members[1][0].isupper() or members[2][0].isupper():
+                continue
+            if _tail_of_longer_list(text, m.start(), members[0]):
                 continue
             out.append(m)
         return out
