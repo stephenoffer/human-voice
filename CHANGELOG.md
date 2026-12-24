@@ -4,6 +4,19 @@ All notable changes to the human-voice skill and its linter are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 track `.claude-plugin/plugin.json`.
 
+## [Unreleased]
+
+### The linter installs as a package
+
+`pip install git+https://github.com/stephenoffer/human-voice` now gives a project
+the linter as `human_voice_linter`, with its word lists, so it no longer has to
+keep a copy. It still has no dependencies.
+
+### Phrases of your own
+
+`extra_phrases` in `.humanvoicerc` adds phrases to a list the linter ships, such as
+`chatbot_scaffold`.
+
 ## [0.12.0]
 
 Three of the four items 0.11.0 listed as open.

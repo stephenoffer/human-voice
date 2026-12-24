@@ -159,13 +159,15 @@ linter finds it by walking up from the file being scored.
   "dialect": "american",
   "protected_terms": ["seamless handoff", "Robust Mode"],
   "context_exceptions": ["key takeaways"],
+  "extra_phrases": { "chatbot_scaffold": ["happy to clarify"] },
   "thresholds": { "burstiness_cov_floor": 0.35 },
   "category_weights": { "em_dash": 0.5 }
 }
 ```
 
 `protected_terms` are product names and required jargon that must never be
-flagged. Every threshold and category weight, with its default, lives in
+flagged. `extra_phrases` adds your own phrases to a list the linter ships. Every
+threshold and category weight, with its default, lives in
 [`ai_prose_patterns.json`](../skills/human-voice/scripts/ai_prose_patterns.json).
 If you override `score_bands`, give all three bands (`clean`, `watch` and
 `strong-tell`). A partial set relabels scores.

@@ -72,6 +72,13 @@ def merge_config(patterns, cfg):
     for listkey in ("protected_terms", "context_exceptions"):
         if isinstance(cfg.get(listkey), list):
             patterns[listkey] = list(patterns.get(listkey) or []) + list(cfg[listkey])
+    if isinstance(cfg.get("extra_phrases"), dict):
+        for category, phrases in cfg["extra_phrases"].items():
+            shipped = patterns.get(category)
+            if isinstance(shipped, list) and isinstance(phrases, list):
+                patterns[category] = shipped + phrases
+            else:
+                warn("ignoring extra_phrases %r: not a phrase list the linter ships" % category)
     return patterns
 
 

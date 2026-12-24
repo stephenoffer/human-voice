@@ -782,11 +782,14 @@ check("protected_unprotected_still_flags", any("robust" == t for t in prot_fille
 # .humanvoicerc is discovered, sets register, and extends protected terms
 cfgdir = tempfile.mkdtemp(prefix="hv_cfg_")
 with open(os.path.join(cfgdir, ".humanvoicerc"), "w", encoding="utf-8") as fh:
-    fh.write(json.dumps({"register": "marketing", "protected_terms": ["Synergy Platform"]}))
+    fh.write(json.dumps({"register": "marketing", "protected_terms": ["Synergy Platform"],
+                         "extra_phrases": {"chatbot_scaffold": ["here today now"],
+                                           "no_such_list": ["x"]}}))
 with open(os.path.join(cfgdir, "doc.md"), "w", encoding="utf-8") as fh:
     fh.write("We leverage the Synergy Platform to delve into analytics here today now.")
 jc = json.loads(run_cli(["--json", os.path.join(cfgdir, "doc.md")]).stdout.decode())
 check("config_register_applied", jc["register"] == "marketing")
+check("config_extra_phrases", any(h["text"].lower() == "here today now" for h in jc["hits"]))
 check("config_protected_term", not any("synergy platform" in h["text"].lower() for h in jc["hits"]))
 jnc = json.loads(run_cli(["--no-config", "--json", os.path.join(cfgdir, "doc.md")]).stdout.decode())
 check("no_config_reverts_register", jnc["register"] == "technical")

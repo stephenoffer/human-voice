@@ -30,6 +30,11 @@ jobs:
           python3 skills/human-voice/scripts/humanize.py --print-prompt chat > /dev/null
           python3 install.py --all --project "$RUNNER_TEMP/hv-install"
           printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' | python3 skills/human-voice/scripts/mcp_server.py | grep -q '"serverInfo"'
+      - name: Installs as a package, word lists included
+        if: matrix.python-version == '3.13'
+        run: |
+          python3 -m pip install --quiet .
+          cd "$RUNNER_TEMP" && python3 -c "from human_voice_linter.config.patterns import load_patterns; assert load_patterns()['version']"
       - name: Smoke-check the CLI on the example pair
         run: |
           python3 skills/human-voice/scripts/detect_ai_prose.py skills/human-voice/examples/after.md
