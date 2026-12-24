@@ -221,15 +221,15 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(len(slept), 2)
 
     def test_auth_error_redacts_key(self):
-        secret = "sk-very-secret-key-0001"
+        fake_key = "not-a-real-key"
 
         def opener(url, data, headers, timeout):
             raise urllib.error.HTTPError(url, 401, "no", {}, io.BytesIO(
-                ("bad key %s" % secret).encode()))
+                ("bad key %s" % fake_key).encode()))
         with self.assertRaises(providers.ProviderError) as ctx:
-            providers.post_json("https://x", {}, {}, opener=opener, secrets=(secret,),
+            providers.post_json("https://x", {}, {}, opener=opener, secrets=(fake_key,),
                                 sleep=lambda s: None)
-        self.assertNotIn(secret, str(ctx.exception))
+        self.assertNotIn(fake_key, str(ctx.exception))
         self.assertIn("check the API key", str(ctx.exception))
 
 
