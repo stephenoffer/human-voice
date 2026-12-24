@@ -4,6 +4,46 @@ All notable changes to the human-voice skill and its linter are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/); versions
 track `.claude-plugin/plugin.json`.
 
+## [0.12.0]
+
+Three of the four items 0.11.0 listed as open.
+
+### Names introduced at the start of a sentence
+
+0.11.0 caught a name swapped at the start of a sentence ("Acme audits" became
+"Globex audits") but not one introduced there ("The team audits" became "Acme
+audits"). Flagging any new
+capitalized opener had raised five false items on the 29 shipped pairs. A word
+list now does the filtering. `eval/build_lexicon.py` collects the lowercase
+words that appear in the Python standard library's docstrings (3,759 of them, no
+download). An opener in that list, a pronoun, or a form of a word in the source
+is not a name. The 29 pairs now raise zero items. The four former false flags
+became regression tests.
+
+### Two detectors brought up to date
+
+GPTZero's current docs show `class_probabilities` with human, ai and mixed keys,
+not the `completely_generated_prob` field the gate read. The gate now reads
+`class_probabilities.ai` and falls back to the old field. Pangram joins as
+`PANGRAM_API_KEY`. Its API is asynchronous. The gate posts a task and polls
+until it finishes, then reads `fraction_ai`. It sends only the prose, because Pangram's model
+card lists Markdown and code as out of scope. Both follow the vendors' public
+docs and are tested with a fake transport. Neither has run against the live API.
+
+### Habit gaps, not a voice score
+
+Three more voice-match measures were tested on the single-author corpus.
+Character 4-grams and a function-word cosine failed. Countable surface habits
+reached an AUC of 0.79 against model-style text but 0.42 against files the same
+person wrote in another voice. What they measure is model-likeness.
+No score ships. `--voice FILE` on the linter and on `humanize.py` instead adds a
+`habits:` line. It lists where the text falls outside the range of the author's
+samples on six countable habits. The loop feeds it to the model each pass.
+
+Still open: a benchmark on real model output needs either an API key for a current model or
+a local model download (about 10 GB). Neither was available on the machine this
+was built on.
+
 ## [0.11.0]
 
 Everything 0.10.0 left open, closed or measured and set aside.

@@ -27,7 +27,7 @@ import traceback
 from . import invariants, prompt
 from .loop import humanize, lint_text, load_linter_config
 
-SERVER_INFO = {"name": "human-voice", "version": "0.11.0"}
+SERVER_INFO = {"name": "human-voice", "version": "0.12.0"}
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
 REGISTERS_HINT = ("technical, business, marketing, academic, casual, creative, email, "
