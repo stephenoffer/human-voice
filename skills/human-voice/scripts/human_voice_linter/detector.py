@@ -27,6 +27,7 @@ from __future__ import annotations
 import json as _json
 import os
 
+
 def _sapling_body(text):
     """Sapling routes an unpinned request to its newest model and rescoring
     changes with it ("Specifying a `version` turns this routing off", per its API

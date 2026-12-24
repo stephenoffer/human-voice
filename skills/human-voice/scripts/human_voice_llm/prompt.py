@@ -24,7 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL_DIR = os.path.dirname(os.path.dirname(HERE))
 
 # What the rewrite procedure itself loads, in the order it needs them.
-CORE_REFERENCES = ("ai-tells.md", "structural-craft.md", "over-correction.md",
+CORE_REFERENCES = ("tell-tiers.md", "tools.md", "ai-tells.md", "structural-craft.md",
+                   "over-correction.md",
                    "discourse-and-structure.md", "anti-jargon.md", "cited-vs-matched.md")
 # Background: evidence and survey. Useful to a human; costs ~8k tokens a call.
 EXTRA_REFERENCES = ("what-detectors-see.md", "competitive-landscape.md")

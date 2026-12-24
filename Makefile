@@ -58,6 +58,8 @@ dogfood:
 		skills/human-voice/references/structural-craft.md \
 		skills/human-voice/references/content-architecture.md \
 		skills/human-voice/references/what-detectors-see.md \
+		skills/human-voice/references/tell-tiers.md \
+		skills/human-voice/references/tools.md \
 		skills/human-voice/references/competitive-landscape.md
 	# references/ai-tells.md is exempt: its dash-mechanics section cannot teach the
 	# right mark without printing the wrong one, and the BAD examples throughout are
