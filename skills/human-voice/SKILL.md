@@ -1057,7 +1057,9 @@ the no-tool checklist in step 3 and say in the audit that the linter did not run
    function-word profile, and it is **read in the inverted direction**: a *low*
    delta is the suspicious one, because a model writes near the centroid of the
    human population while an individual writer departs from it. Below the human
-   minimum the linter says so. Anything inside the range says nothing, and the
+   minimum the linter says so, but that minimum comes from essays, emails and
+   posts: 89% of 110 human READMEs measured in December 2026 also fall below it,
+   so on documentation the flag says little. Anything inside the range says nothing, and the
    value is far more useful across a pair than on one document, so use
    `--baseline`, which prints the movement and which way it went. Full
    measurements: [`references/competitive-landscape.md`](references/competitive-landscape.md). `specifics_per_100` is a diagnostic, not a

@@ -73,7 +73,8 @@ def render_text(target, register, dialect, hits, report, word_count, floor_score
         out.append("style:   function-word delta %s   (human range %s-%s, median %s)%s" % (
             _m("stylometric_delta"), _m("human_delta_min"), _m("human_delta_max"),
             _m("human_delta_median"),
-            "   <- flatter than any human sample; the profile has no fingerprint"
+            "   <- below every human essay in the reference set (READMEs and"
+            " reference docs usually are too; compare a pair with --baseline)"
             if report.get("stylometric_flat") else ""))
     out.append("detail:  %s specifics/100w (%s numbers, %s proper nouns)%s" % (
         _m("specifics_per_100"), _m("numbers"), _m("proper_nouns"),
