@@ -30,7 +30,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from human_voice_linter import *  # noqa: E402,F401,F403
 from human_voice_linter import main  # noqa: E402
 
-
 if __name__ == "__main__":
     try:
         sys.exit(main())

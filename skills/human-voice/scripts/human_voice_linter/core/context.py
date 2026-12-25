@@ -4,7 +4,7 @@ from __future__ import annotations
 import functools
 
 from ..config.registers import Thresholds
-from ..text.phrases import build_protected_spans
+from ..text.phrases import protected_spans
 from .document import Document
 from .hit import Hit
 
@@ -37,12 +37,8 @@ class LintContext:
 
     @functools.cached_property
     def protected(self) -> list:
-        """Spans where an otherwise-flagged word is legitimate: fixed phrases
-        (context_exceptions) plus project-specific protected terms."""
-        return build_protected_spans(
-            self.doc.code_stripped,
-            list(self.patterns.get("context_exceptions") or [])
-            + list(self.patterns.get("protected_terms") or []))
+        """Spans of the document no lexical check may flag."""
+        return protected_spans(self.doc.code_stripped, self.patterns)
 
 
 __all__ = ["LintContext"]

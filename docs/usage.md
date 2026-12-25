@@ -25,8 +25,8 @@ text and from what you asked for.
 | `fix` (default) | you hand it a file or pasted prose | rewrites the draft and keeps every invariant: numbers, dates, quotes, code, links, citations, defined terms |
 | `generate` | you hand it a brief, or say "write" or "draft" | writes new copy that reads human from the first pass, then runs the same critique loop on it |
 
-A file gets edited in place only once the rewrite passes, and only if git tracks
-the file or a `.bak` copy exists. Pasted text comes back as text.
+A file gets edited in place only once the rewrite passes, and only if git has
+the current version committed or a `.bak` copy exists. Pasted text comes back as text.
 
 ### Registers
 
@@ -102,8 +102,8 @@ printf '%s' "$TEXT" | python3 $L -               # stdin
 |---|---|
 | `--register NAME\|auto` | genre profile (default `technical`, or `.humanvoicerc`) |
 | `--dialect american\|british` | also flag spelling that drifts between dialects |
-| `--fail-over SCORE` | exit 1 when any file scores above `SCORE` |
-| `--baseline FILE` | compare the input against `FILE` |
+| `--fail-over SCORE` | exit 1 when any file scores above `SCORE`, 2 when there was no text to check |
+| `--baseline FILE` | compare the input against `FILE`; `--fail-over` then applies to the input |
 | `--voice FILE` | a sample of the author's own writing (repeatable); a `habits:` line lists where the text falls outside the samples' range |
 | `--json`, `--sarif` | machine-readable output; SARIF shows up as code-scanning annotations |
 | `--quiet`, `--explain` | one line per file, or every hit with no per-category cap |
@@ -121,6 +121,9 @@ paired aside becomes parentheses, an enumeration takes a colon, everything else
 takes a comma, because a document with one substitute everywhere trades the
 em-dash signature for a new uniform one. It skips dashes and emoji in `creative`,
 keeps emoji in `casual`, and never touches code, numbers, links or table cells.
+It also leaves quotations, blockquotes, front matter, `protected_terms` and
+anything under an ignore comment as you wrote them, and it refuses a file that
+isn't UTF-8.
 The judgment work stays with the rewrite: cutting empty sentences, unstaging
 clefts, committing to a position.
 
@@ -140,7 +143,9 @@ Detectors change models under you. Sapling, for one, routes an unpinned request
 to its newest model, so once you have calibrated it on writing you know is human,
 pin that model with `SAPLING_MODEL_VERSION` (for example `20261210`).
 
-Exit 0 means clear, 1 means still flagged, and 2 means no detector is configured.
+Exit 0 means clear, 1 means still flagged, and 2 means it couldn't check: no
+detector is configured, or the call or the file failed. GPTZero's `mixed` share
+counts as AI, since it means part of the text reads that way.
 Exit 2 is not a pass. While the gate returns 1 the skill keeps rewriting, and it
 stops after two passes that can't move it without damaging the prose. Until you
 set a key, nothing leaves your machine. The request shapes come from each vendor's docs

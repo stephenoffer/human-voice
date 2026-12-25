@@ -218,9 +218,10 @@ numbered "how-to" steps?                               → register: tutorial
 cues conflict and change the voice?                    → ask one short question
 ```
 
-If a file path is given, do not overwrite it blindly. First confirm the file is
-tracked by git (so the change is recoverable); if it is not, write a `<file>.bak`
-copy before editing. Show the rewrite (or a before/after diff) and the
+If a file path is given, do not overwrite it blindly. First confirm git has the
+file's current version committed (so the change is recoverable); if it does not,
+because the file is untracked or has uncommitted edits, write a `<file>.bak` copy
+before editing, and never over an existing `.bak`. Show the rewrite (or a before/after diff) and the
 Humanization Audit, then edit in place once the rewrite passes the loop. If only
 pasted text is given (no file), print the rewrite plus the audit. Do not write
 any file.
@@ -855,7 +856,7 @@ the no-tool checklist in step 3 and say in the audit that the linter did not run
    em-dashes, `--`, spaced hyphens and non-numeric en-dashes to commas, strips
    decorative emoji, and applies 1:1 filler/jargon swaps (dash and emoji fixes
    skipped in `creative`; emoji kept in `casual`). `--fix-dry-run` previews. It
-   never touches code, numbers, or links, and it does not vary the replacement
+   never touches code, numbers, links, quotations, or front matter, and it does not vary the replacement
    mark, so the rewrite pass still has work to do.
 5. **Rewrite** per the procedure above, loading `references/ai-tells.md`.
 6. **Self-critique loop** until the targets are met or 3 passes.

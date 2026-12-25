@@ -66,14 +66,20 @@ def collect_targets(inputs, recursive):
         if inp == "-":
             add(inp)
         elif os.path.isdir(inp):
+            found = False
             for root, dirs, files in os.walk(inp):
                 dirs[:] = sorted(d for d in dirs
                                  if d not in SKIP_DIRS and not d.startswith("."))
                 for fn in sorted(files):
                     if fn.endswith(TEXT_SUFFIXES):
+                        found = True
                         add(os.path.join(root, fn))
                 if not recursive:
                     break
+            if not found:
+                warn("no prose files (%s) in %s%s" % (
+                    ", ".join(TEXT_SUFFIXES), inp,
+                    "" if recursive else "; --recursive looks in subdirectories"))
         else:
             add(inp)
     return targets

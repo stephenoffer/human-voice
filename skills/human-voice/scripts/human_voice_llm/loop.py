@@ -31,13 +31,12 @@ from human_voice_linter import (  # noqa: E402
     merge_config,
     render_text,
     resolve_bands,
-    resolve_weights,
-    score,
+    score_with,
     verdict_band,
 )
 
 from . import invariants, prompt  # noqa: E402
-from .providers import ProviderError, chat  # noqa: E402
+from .providers import ProviderError, chat, resolve  # noqa: E402
 
 DEFAULT_TARGET = 5.0  # the top of the `clean` band
 
@@ -57,8 +56,7 @@ def lint_text(text, register, patterns, dialect=None, name="text", voice=None):
     if voice:
         from human_voice_linter.cli.commands import add_voice_gaps
         add_voice_gaps(report, text, voice)
-    weights = resolve_weights(patterns)
-    floor = score(hits, words, weights)
+    floor = score_with(patterns, hits, words)
     band = verdict_band(floor, resolve_bands(patterns))
     rendered = render_text(name, register, dialect, hits, report, words, floor, band,
                            thresholds=patterns.get("thresholds"))
@@ -66,11 +64,9 @@ def lint_text(text, register, patterns, dialect=None, name="text", voice=None):
             "categories": sorted({h.category for h in hits})}, rendered
 
 
-def _detector_probe(text, max_p_ai):
+def _detector_probe(text, max_p_ai, env=None):
     from human_voice_linter import detector as D
-    var, key = D.find_api_key()
-    if not key:
-        return None
+    var, key = D.find_api_key(env)
     try:
         p = D.probe(text, key, var)
     except Exception as exc:  # the gate did not run; that is reported, not raised
@@ -95,7 +91,7 @@ def _check_invariants(mode, text, rewrite, context, voice=None):
 
 
 def _second_reader(model, system, text, mode, result, *, register, dialect, depth,
-                   context, patterns, source_name, verify, max_p_ai, call, voice=None):
+                   context, patterns, source_name, verify, max_p_ai, call, voice=None, env=None):
     """One span-level pass by a model from another family. Returns (candidate or
     None, info): the candidate only when no gate got worse than the first result."""
     first = result["rewrite"]
@@ -115,14 +111,13 @@ def _second_reader(model, system, text, mode, result, *, register, dialect, dept
         return None, info
     after, _ = lint_text(rewrite, register, patterns, dialect, "second reader")
     inv = _check_invariants(mode, text, rewrite, context, voice)
-    det = _detector_probe(rewrite, max_p_ai) if verify else None
+    det = _detector_probe(rewrite, max_p_ai, env) if verify else None
     info["score"] = after["score"]
     worse = [why for bad, why in (
         (not inv["ok"], "a fact changed"),
         (after["score"] > result["after"]["score"], "the score rose"),
         (len(inv["review"]) > len(result["invariants"]["review"]), "more meaning questions"),
-        (verify and result["detector"] not in (None, "not run")
-         and result["detector"].get("clear") and not (det or {}).get("clear"),
+        (verify and result["detector"].get("clear") and not det.get("clear"),
          "the detector no longer clears")) if bad]
     if worse:
         info["reason"] = "kept the first rewrite: " + ", ".join(worse)
@@ -145,6 +140,11 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
     caller decides whether to ship it, and the numbers say why it fell short.
     """
     say = log or (lambda msg: None)
+    if verify:
+        from human_voice_linter import detector as D
+        if not D.find_api_key(env)[1]:
+            raise ValueError("verification needs a detector key: set one of %s"
+                             % ", ".join(D.KEY_ENV_VARS))
     patterns, cfg = load_linter_config(path_hint)
     register = register or cfg.get("register") or "auto"
     dialect = dialect or cfg.get("dialect")
@@ -198,7 +198,9 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
         after, after_report = lint_text(rewrite, register, patterns, dialect, "rewrite",
                                         voice=voice)
         inv = _check_invariants(mode, text, rewrite, context, voice)
-        det = _detector_probe(rewrite, max_p_ai) if verify else None
+        det = _detector_probe(rewrite, max_p_ai, env) if verify else None
+        # A detector that errored cannot be fixed by another pass, so it does not
+        # keep the loop going. It is not a pass either: see `accepted` below.
         det_ok = det is None or det.get("clear") is True or det.get("status") == "error"
 
         record = {"pass": n, "score": after["score"], "verdict": after["verdict"],
@@ -269,13 +271,16 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
         say("second reader: calling %s" % second_model)
 
         def call(m, sys_prompt, msgs):
+            # --base-url belongs to the first model's provider. Sent along with
+            # another provider it would hand that provider's key to this server.
+            same = resolve(m, env)[0] == provider
             return chat(m, sys_prompt, msgs, max_tokens=max_tokens, temperature=temperature,
-                        env=env, opener=opener, base_url=base_url)
+                        env=env, opener=opener, base_url=base_url if same else None)
 
         cand, info = _second_reader(
             second_model, system, text, mode, result, register=register, dialect=dialect,
             depth=depth, context=context, patterns=patterns, source_name=source_name,
-            verify=verify, max_p_ai=max_p_ai, call=call, voice=voice)
+            verify=verify, max_p_ai=max_p_ai, call=call, voice=voice, env=env)
         say("second reader: %s" % ("kept, score %.1f" % info["score"] if info["kept"]
                                    else info.get("reason", "not kept")))
         result["second_reader"] = info
@@ -287,9 +292,8 @@ def humanize(text, model=None, mode="fix", register="auto", depth="standard",
                                     "placeholders": inv["placeholders"]}
             if verify:
                 result["detector"] = cand["detector"]
-            det = result["detector"]
             result["accepted"] = (inv["ok"] and cand["after"]["score"] <= target_score
-                                  and (not verify or det is None or det.get("clear") is True))
+                                  and (not verify or cand["detector"].get("clear") is True))
     return result
 
 

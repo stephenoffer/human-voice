@@ -113,21 +113,22 @@ finds a key for. A bare model id works when its prefix names the vendor
 | Flag | Does |
 |---|---|
 | `-m provider/model` | pick the model |
-| `-o FILE` / `--in-place` | write the rewrite to a file, or over the input (a `.bak` is kept unless git tracks it) |
+| `-o FILE` / `--in-place` | write the rewrite to a file, or over the input. `--in-place` replaces the input only when the rewrite meets every gate, and keeps a `.bak` unless git has that exact version committed. A rewrite that falls short goes to `draft.rewrite.md` beside it |
 | `--generate` | draft new copy from a brief instead of rewriting |
 | `--context FILE` | real material the rewrite may draw on (repeatable) |
 | `--voice FILE` | a sample of the author's own writing to match (repeatable); a sentence copied from it is flagged |
 | `--register`, `--depth`, `--dialect` | same meanings as in the skill ([Usage](usage.md)) |
 | `--passes N`, `--target SCORE` | loop limit (default 3) and acceptance score (default 5) |
-| `--verify` | also gate on an external detector |
+| `--base-url URL` | send the model's calls to a proxy or your own server. A `--second-model` from another provider still goes to its own |
+| `--verify` | also gate on an external detector; exits 2 if no detector key is set |
 | `--second-model provider/model` | one more span-level pass by a model from another family, kept only if no fact changes and no gate gets worse |
-| `--json` | every pass's score, invariant diff and token usage |
+| `--json` | every pass's score, invariant diff and token usage; `-o`, `--in-place` and `--audit` still write their files |
 | `--references none\|core\|all` | how much of the reference material to send (default core) |
 | `--print-prompt chat\|api`, `--which`, `--list-providers` | inspect without calling a model |
 
 Exit codes: 0 when a pass met every gate, 1 when the best rewrite came back short
-of one (it's still written, and stderr says which gate), 2 for a setup or
-provider error.
+of one (`-o` and stdout still get it, and stderr says which gate), 2 for a setup,
+provider or file error.
 
 From Python, import the same loop:
 

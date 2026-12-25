@@ -9,9 +9,9 @@ Two tiers, because a deterministic check is only worth blocking on where it is
 almost never wrong:
 
 - `missing` / `added` block a pass. Numbers (single digits included, so "March 3"
-  becoming "March 4" is caught), magnitudes ("47.3 million" is not "47.3
-  billion"), dates, links, inline and fenced code, citations, and direct quotes of
-  four or more words. A quote must survive verbatim; a quote the source never
+  becoming "March 4" is caught) with their sign, magnitude and unit ("47.3 million"
+  is not "47.3 billion", 340 ms is not 340 s), dates, links, inline, fenced and
+  indented code, citations, and direct quotes of four or more words. A quote must survive verbatim; a quote the source never
   contained is a fabricated one.
 - `review` never blocks. A sentence whose content survived while its negation,
   hedge, obligation or direction did not ("Never store secrets" -> "Store
@@ -30,31 +30,75 @@ from __future__ import annotations
 import json
 import os
 import re
+import textwrap
 from collections import Counter
 
 from human_voice_linter.checks.architecture.vocabulary import content_terms
 from human_voice_linter.core.check import clip
+from human_voice_linter.text.markdown import comment_spans, indented_code_spans
 from human_voice_linter.text.tokens import STOPWORDS
 from human_voice_linter.text.tokens import sentences as split_sentences
 
-_FENCE = re.compile(r"^(```|~~~)[^\n]*\n.*?^\1[ \t]*$", re.M | re.S)
+_FENCE = re.compile(r"^[ \t>]*(`{3,}|~{3,})[^\n`]*\n.*?^[ \t>]*\1[ \t]*$", re.M | re.S)
 _INLINE_CODE = re.compile(r"`([^`\n]+)`")
 _URL = re.compile(r"\bhttps?://[^\s<>()\[\]\"']+[^\s<>()\[\]\"'.,;:!?]")
 _LINK_TARGET = re.compile(r"\]\(([^)\s]+)")
-_HTML_TAG = re.compile(r"<[^>\n]+>")
-_COMMENT = re.compile(r"<!--.*?-->", re.S)
+# A real tag, not any text between a less-than and a greater-than sign: "p50 < 20
+# ms and p99 > 300 ms" states two facts.
+_HTML_TAG = re.compile(
+    r"</?[A-Za-z][\w:-]*(?:\s+[A-Za-z@:][\w:@.-]*(?:=(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s\"'<>=]+))?)*"
+    r"\s*/?>")
 _PLACEHOLDER = re.compile(r"\[(?:SOURCE NEEDED|VERIFY)[^\]]*\]")
 # Any bracketed all-caps marker ([SOURCE NEEDED], [FIGURE?], [OWNER?]) is an
 # editor's note, not a name or a fact.
 _MARKER = re.compile(r"\[[A-Z][A-Z0-9 ?_/:-]*\]")
 _CITATION = re.compile(r"\[\d+(?:[,–-]\s*\d+)*\]|\([A-Z][A-Za-z'-]+(?: et al\.)?(?:,| and [A-Z][A-Za-z'-]+,)? (?:19|20)\d\d[a-z]?\)")
 
-# Numbers with their attached unit, sign or magnitude: 3.2, 1,200, 40%, $5,
-# v1.2.3, 2026-09-16, 47.3 million, 12bn.
+# Numbers with their sign, currency, magnitude or unit: 3.2, 1,200, -40%, $5,
+# v1.2.3, 2026-09-16, 47.3 million, 12bn, 340 ms. A minus sign has to open the
+# token, so the hyphen in 10-20 is a range and not a negative number.
 _MAGNITUDE_WORDS = {"thousand": "k", "million": "m", "billion": "b", "trillion": "t"}
 _NUMBER = re.compile(
-    r"(?<![\w.])[$€£]?v?\d[\d,]*(?:\.\d+)*"
-    r"(?:\s+(?:thousand|million|billion|trillion)\b|%|[a-zA-Z]{0,3}\b)?", re.I)
+    r"((?<![^\s(\[\"“'~<>=≤≥|*_])[-−–](?=[$€£¥]?\d))?"
+    r"(?<![\w.])([$€£¥]?v?\d+(?:,\d+)*(?:\.\d+)*)", re.I)
+_MAGNITUDE = re.compile(r"\s+(thousand|million|billion|trillion)\b", re.I)
+_PERCENT = re.compile(r"[ \u00a0]?%|\s+per ?cent\b", re.I)
+_SUFFIX = re.compile(r"[a-zA-Z]{1,3}\b")
+_CLOCK = re.compile(r"[ \u00a0]?([ap])(?:\.[ ]?m\.|m\b)", re.I)
+# The unit may follow a space, a hyphen ("a 5-minute call") or a wrapped line.
+_UNIT = re.compile(r"([^\S\n]*\n?[^\S\n]*|-)(°[ \u00a0]?[CF]|[A-Za-zµμ]+)\b")
+# Words match in any case, symbols only as written: "5 US states" is not
+# microseconds. "in" and "a" after a number are words, so neither is a unit here.
+_UNIT_WORDS = {alias: unit for unit, aliases in {
+    "ns": "nanosecond nanoseconds", "us": "microsecond microseconds",
+    "ms": "msec msecs millisecond milliseconds", "s": "sec secs second seconds",
+    "min": "min mins minute minutes", "h": "hr hrs hour hours", "day": "day days",
+    "week": "week weeks", "month": "month months", "year": "yr yrs year years",
+    "byte": "byte bytes", "kb": "kb kilobyte kilobytes", "mb": "mb megabyte megabytes",
+    "gb": "gb gigabyte gigabytes", "tb": "tb terabyte terabytes", "pb": "pb petabyte petabytes",
+    "kib": "kib", "mib": "mib", "gib": "gib", "tib": "tib",
+    "kbps": "kbps", "mbps": "mbps", "gbps": "gbps", "tbps": "tbps",
+    "hz": "hz", "khz": "khz", "mhz": "mhz", "ghz": "ghz",
+    "m": "meter meters metre metres", "yard": "yard yards",
+    "l": "liter liters litre litres", "ml": "ml milliliter milliliters millilitre millilitres",
+    "gallon": "gallon gallons",
+    "mm": "mm millimeter millimeters millimetre millimetres",
+    "cm": "cm centimeter centimeters centimetre centimetres",
+    "km": "km kilometer kilometers kilometre kilometres", "mile": "mile miles",
+    "ft": "foot feet", "inch": "inch inches",
+    "mg": "mg milligram milligrams", "kg": "kg kilogram kilograms", "g": "gram grams",
+    "lb": "lb lbs pound pounds", "oz": "oz ounce ounces",
+    "usd": "usd", "eur": "eur euro euros", "gbp": "gbp", "jpy": "jpy yen", "cad": "cad",
+    "aud": "aud", "chf": "chf", "cny": "cny", "inr": "inr rupee rupees",
+    "dollar": "dollar dollars", "cent": "cent cents",
+}.items() for alias in aliases.split()}
+_UNIT_SYMBOLS = {"ns": "ns", "us": "us", "µs": "us", "μs": "us", "ms": "ms", "s": "s", "h": "h",
+                 "d": "day", "g": "g", "W": "w", "kW": "kw", "MW": "mw", "GW": "gw",
+                 "kWh": "kwh", "MWh": "mwh", "V": "v", "mV": "mv", "kV": "kv", "mA": "ma",
+                 "px": "px", "ft": "ft", "L": "l"}
+_DURATIONS = frozenset(("s", "min", "h", "day", "week", "month", "year"))
+# "5 to 10 minutes" gives the 5 its unit as well.
+_RANGE_GAP = re.compile(r"\s*(?:to|and|or|through|[-–—/])\s*", re.I)
 # A list marker ("1." or "2)" opening a line, bulleted or not) is numbering, not
 # a fact. Stripped before numbers are read so single digits elsewhere still count.
 _LIST_MARKER = re.compile(r"^([ \t]*(?:[-*+][ \t]+)?#*[ \t]*)\d{1,2}[.)](?=[ \t])", re.M)
@@ -107,6 +151,12 @@ _DOWN = frozenset(("fell", "fall", "falls", "fallen", "decrease", "decreased",
                    "below", "lost", "dropped", "drop", "drops", "declined",
                    "regressed", "halved"))
 _WORD = re.compile(r"[A-Za-z][A-Za-z'’]*")
+_ONE_MILLION = re.compile(r"\bone(?=\s+(?:thousand|million|billion|trillion)\b)", re.I)
+# "fell 40%" and "down by 40%" state a negative change; "fell to 40%" states a level.
+_FELL_BY = re.compile(r"\b(?:%s|down|cut|negative|minus)\s+(?:by\s+)?(?:about\s+|roughly\s+)?$"
+                      % "|".join(sorted(_DOWN)), re.I)
+_SENTENCE_LIKE = re.compile(r"[\"“]?[A-Z].*[.!?][\"”]?", re.S)
+MIN_SENTENCE_WORDS = 6
 # Common capitalized sentence openers that are not names. A matched sentence
 # pair whose first word changed between two of these is a rewording, not a swap.
 _OPENERS = frozenset((
@@ -127,16 +177,71 @@ MAX_REVIEW_SENTENCES = 3000
 MAX_REVIEW_ITEMS = 25
 
 
-def _norm_number(tok):
-    tok = tok.replace(",", "").rstrip(".").lower()
-    for word, abbr in _MAGNITUDE_WORDS.items():
-        if tok.endswith(" " + word):
-            return tok[: -len(word) - 1].rstrip() + abbr
-    if tok.endswith(("bn", "mn")) and tok[:-2].replace(".", "").lstrip("$€£").isdigit():
-        return tok[:-1]
-    if tok.endswith(("st", "nd", "rd", "th")) and tok[:-2].isdigit():
-        return tok[:-2]  # "3rd" and "3" are the same date or rank
-    return " ".join(tok.split())
+def _unit_after(text, pos):
+    """(canonical unit or "", end) for a unit written after the number ending at pos."""
+    m = _PERCENT.match(text, pos)
+    if m:
+        return "%", m.end()
+    m = _CLOCK.match(text, pos)
+    if m:
+        return m.group(1).lower() + "m", m.end()
+    m = _UNIT.match(text, pos)
+    if not m:
+        return "", pos
+    gap, word = m.group(1), m.group(2)
+    if word == "m" and gap:  # "5 m" is meters, "5m" is five million
+        return "m", m.end()
+    if word[0] == "°":
+        return "°" + word[-1].lower(), m.end()
+    unit = _UNIT_SYMBOLS.get(word) or _UNIT_WORDS.get(word.lower())
+    # A capitalized word on the next line starts a sentence, not a unit.
+    if not unit or ("\n" in gap and word.istitle()):
+        return "", pos
+    return unit, m.end()
+
+
+def _show(value, unit):
+    return value + (" " + unit if unit[:1].isalpha() else unit)
+
+
+def _numbers(text):
+    """(stated, implied): the (value, unit, fell) of every number in `text`, and
+    the (value, unit) pairs it implies: "5 to 10 minutes" also says 5 minutes, and
+    "fell 40%" (where `fell` is true) also says -40%."""
+    stated, implied = [], set()
+    prev = None  # (value, end) of the last number when it had no unit
+    for m in _NUMBER.finditer(text):
+        end = m.end()
+        value = m.group(2).replace(",", "").lower()
+        if m.group(1) and not (m.group(1) == "–" and text[:m.start()].rstrip()[-1:].isdigit()):
+            value = "-" + value  # "10 –20" is a range set with an en dash
+        unit = ""
+        magnitude = _MAGNITUDE.match(text, end)
+        if magnitude:
+            value += _MAGNITUDE_WORDS[magnitude.group(1).lower()]
+            end = magnitude.end()
+            unit, end = _unit_after(text, end)
+        else:
+            unit, end = _unit_after(text, end)
+            suffix = None if unit else _SUFFIX.match(text, end)
+            if suffix:
+                tail = suffix.group(0).lower()
+                end = suffix.end()
+                if tail in ("bn", "mn"):
+                    value += tail[0]
+                elif tail not in ("st", "nd", "rd", "th"):  # "3rd" and "3" are one rank
+                    value += tail
+        if unit and prev and _RANGE_GAP.fullmatch(text, prev[1], m.start()):
+            implied.add((prev[0], unit))
+        prev = None if unit else (value, end)
+        fell = bool(_FELL_BY.search(text[max(0, m.start() - 60):m.start()]))
+        if fell:
+            implied.add(("-" + value, unit))
+        # A bare "1", or "1 hour", is too often "one" or "an hour" written short,
+        # or a step, to block on.
+        if value != "1" or (unit and unit not in _DURATIONS):
+            stated.append((value, unit, fell))
+    return stated, implied
 
 
 def _canon(text):
@@ -150,11 +255,51 @@ def _canon(text):
     return " ".join(text.split()).strip("'")
 
 
+def _cut(text, spans):
+    """`text` with each span replaced by one space."""
+    out, pos = [], 0
+    for start, end in spans:
+        out.append(text[pos:start])
+        pos = end
+    return " ".join(out + [text[pos:]])
+
+
+def _code_lines(block):
+    """A code block without its outer indentation or trailing spaces."""
+    return textwrap.dedent("\n".join(ln.rstrip() for ln in block.expandtabs(4).split("\n")))
+
+
+def _has_code(lines, block):
+    """True when `block` appears in `lines` as whole consecutive lines, at any depth."""
+    want = block.split("\n")
+    return any(line.strip() == want[0].strip()
+               and _code_lines("\n".join(lines[i:i + len(want)])) == block
+               for i, line in enumerate(lines))
+
+
+def _comments(text):
+    """Spans of HTML comments, leaving out the ones quoted as code."""
+    def hide(m):
+        return "\0" * len(m.group(0))
+    masked = list(_FENCE.sub(hide, text))
+    for a, b in _indented_code(text):
+        masked[a:b] = "\0" * (b - a)
+    return comment_spans(_INLINE_CODE.sub(hide, "".join(masked)))
+
+
+def _indented_code(text):
+    """Spans of code set off by four spaces. A paragraph someone indented by hand
+    looks the same to Markdown, so a block that reads as a sentence stays prose."""
+    return [(start, end) for start, end in indented_code_spans(text)
+            if not (_SENTENCE_LIKE.fullmatch(text[start:end].strip())
+                    and len(_WORD.findall(text[start:end])) >= MIN_SENTENCE_WORDS)]
+
+
 def _strip_markup(text):
     """(fences, inline code, prose with code/links/comments/tags removed, urls)."""
-    text = _COMMENT.sub(" ", text)  # editor notes, not published facts
-    fences = [m.group(0).strip() for m in _FENCE.finditer(text)]
-    prose = _FENCE.sub(" ", text)
+    text = _cut(text, _comments(text))  # editor notes, not published facts
+    fences = [textwrap.dedent(m.group(0)).strip() for m in _FENCE.finditer(text)]
+    prose = _FENCE.sub(" ", _cut(text, _indented_code(text)))
     inline = _INLINE_CODE.findall(prose)
     no_code = _INLINE_CODE.sub(" ", prose)
     urls = _URL.findall(no_code) + [t for t in _LINK_TARGET.findall(no_code)
@@ -227,27 +372,61 @@ def _entities(prose):
 def extract(text):
     """{kind: Counter(token)} for every blocking invariant kind in `text`."""
     fences, inline, prose, urls = _strip_markup(text)
-    numeric = _LIST_MARKER.sub(lambda m: m.group(1), prose)
-    # "# 5 Things I Learned" and "## Step 3" number the structure; a rewrite that
-    # drops the listicle drops the count with it. Longer numbers in headings
-    # ("Q3 2026 results") are still facts.
-    numeric = _HEADING_LINE.sub(lambda m: _SINGLE_DIGIT.sub(" ", m.group(0)), numeric)
-    numbers = [_norm_number(n) for n in _NUMBER.findall(numeric)]
-    # A bare "1" is too often "one" written short, or a step, to block on.
-    numbers = [n for n in numbers if n != "1"]
     return {
         "code_blocks": Counter(fences),
+        "indented_code": Counter(_code_lines(text[a:b]) for a, b in _indented_code(text)),
         "inline_code": Counter(inline),
         "links": Counter(urls),
-        "numbers": Counter(numbers),
+        "numbers": Counter(_show(v, u) for v, u, _ in _numbers(_countable(prose))[0]),
         "dates": Counter(_dates(prose)),
         "quotes": Counter(_quotes(prose)),
         "citations": Counter(_CITATION.findall(prose)),
     }
 
 
-def _spelled(text):
-    return {_NUMBER_WORDS[w.lower()] for w in _NUMBER_WORD_RE.findall(text)}
+def _countable(prose):
+    """Prose without the digits that only number its structure."""
+    numeric = _LIST_MARKER.sub(lambda m: m.group(1), prose)
+    # "# 5 Things I Learned" and "## Step 3" number the structure; a rewrite that
+    # drops the listicle drops the count with it. Longer numbers in headings
+    # ("Q3 2026 results") are still facts.
+    return _HEADING_LINE.sub(lambda m: _SINGLE_DIGIT.sub(" ", m.group(0)), numeric)
+
+
+def _supplied_numbers(prose):
+    """(pairs, units): every (value, unit) a text supplies, counting spelled-out
+    numbers and ranges, and every unit it names anywhere."""
+    digits = _NUMBER_WORD_RE.sub(lambda m: _NUMBER_WORDS[m.group(0).lower()],
+                                  _ONE_MILLION.sub("1", _countable(prose)))
+    stated, implied = _numbers(digits)
+    pairs = {(v, u) for v, u, _ in stated} | implied
+    units = {u for _, u in pairs} | {
+        _UNIT_WORDS.get(w.lower()) or _UNIT_SYMBOLS.get(w)
+        for w in _WORD.findall(prose) if len(w) > 1}
+    if _PERCENT.search(prose):
+        units.add("%")
+    return pairs, units - {"", None}
+
+
+def _unmatched_numbers(prose, supplied):
+    """Numbers `prose` states that `supplied` lacks. One written without a unit
+    needs only its value there: if the other side added a unit, the comparison in
+    the opposite direction reports it."""
+    pairs, units = supplied
+    values = {v for v, _ in pairs}
+
+    def matched(value, unit):
+        if not unit:
+            return value in values
+        if (value, unit) in pairs:
+            return True
+        if value == "1":  # "1 mile" and "a mile"
+            return unit in units
+        # The unit may sit apart from its number: "94 days for one, 187 for the
+        # other", "40+ hours", "5 business days". A percent sign may not.
+        return unit != "%" and unit in units and (value, "") in pairs
+    return sorted({_show(v, u) for v, u, fell in _numbers(_countable(prose))[0]
+                   if not matched(v, u) and not (fell and matched("-" + v, u))})
 
 
 def _flags(words):
@@ -378,10 +557,12 @@ def _clip(s, n=90):
     return clip(" ".join(s.split()), n)
 
 
-def _lost(kind, before, after, spelled_after, out_norm):
+def _lost(kind, before, after, rewrite, out_norm):
     """Items of one invariant kind that the rewrite no longer carries."""
-    if kind == "numbers":
-        return sorted(set(before) - set(after) - spelled_after)
+    if kind == "indented_code":
+        # Fencing the block is fine, so look for its lines anywhere in the rewrite.
+        lines = rewrite.split("\n")
+        return sorted(c for c in set(before) if not _has_code(lines, c))
     if kind in ("inline_code", "links", "code_blocks"):
         # Merging two mentions of one identifier or link loses nothing.
         return sorted(set(before) - set(after))
@@ -460,18 +641,20 @@ def compare(original, rewrite, context=None, voice=None):
     sourced = extract(context) if context else None
     src_prose, out_prose = _strip_markup(original)[2], _strip_markup(rewrite)[2]
     known_prose = src_prose + "\n" + (_strip_markup(context)[2] if context else "")
-    spelled_after, spelled_before = _spelled(out_prose), _spelled(known_prose)
     out_norm, src_norm = " %s " % _canon(out_prose), " %s " % _canon(known_prose)
     missing, added = {}, {}
     for kind in before:
-        lost = _lost(kind, before[kind], after[kind], spelled_after, out_norm)
+        if kind == "numbers":
+            lost = _unmatched_numbers(src_prose, _supplied_numbers(out_prose))
+        else:
+            lost = _lost(kind, before[kind], after[kind], rewrite, out_norm)
         if lost:
             missing[kind] = lost
         if kind in ("numbers", "dates", "links", "citations", "quotes"):
-            have = set(before[kind]) | (set(sourced[kind]) if sourced else set())
             if kind == "numbers":
-                have |= spelled_before
-            new = set(after[kind]) - have
+                new = set(_unmatched_numbers(out_prose, _supplied_numbers(known_prose)))
+            else:
+                new = set(after[kind]) - set(before[kind]) - (set(sourced[kind]) if sourced else set())
             if kind == "quotes":
                 # Quoting the source's own words is not inventing them.
                 new = {q for q in new if " %s " % q not in src_norm}

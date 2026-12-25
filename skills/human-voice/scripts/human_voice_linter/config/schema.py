@@ -70,6 +70,18 @@ def validate(patterns: dict) -> list:
                 elif not _is_number(v):
                     issues.append("category_weights.%s: expected a number, got %r" % (k, v))
 
+    # --- scoring: known knob -> number that is not negative ---
+    sc = patterns.get("scoring")
+    if sc is not None:
+        if not isinstance(sc, dict):
+            issues.append("scoring: expected an object")
+        else:
+            for k, v in sc.items():
+                if k not in DEFAULTS["scoring"]:
+                    issues.append("scoring: unknown key %r (ignored)" % k)
+                elif not _is_number(v) or v < 0:
+                    issues.append("scoring.%s: expected a number of 0 or more, got %r" % (k, v))
+
     # --- score_bands: label -> number ---
     sb = patterns.get("score_bands")
     if sb is not None:

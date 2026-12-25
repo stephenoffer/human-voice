@@ -54,7 +54,15 @@ from .core.log import warn
 from .engine import Linter, analyze
 from .fixes import CODE_MASK_CHAR, SAFE_FIX_KEYS, autofix, is_substitution
 from .reporting import build_payload, line_hotspots, render_sarif, render_text
-from .scoring import resolve_bands, resolve_scoring, resolve_weights, score, severity_of, verdict_band
+from .scoring import (
+    resolve_bands,
+    resolve_scoring,
+    resolve_weights,
+    score,
+    score_with,
+    severity_of,
+    verdict_band,
+)
 from .text import (
     STOPWORDS,
     WORD_RE,
@@ -82,7 +90,7 @@ __all__ = [
     "Thresholds", "muted_categories", "parse_directives", "directive_suppresses",
     "CUES", "infer_register", "validate",
     # scoring and output
-    "score", "resolve_scoring", "resolve_weights", "severity_of", "resolve_bands",
+    "score", "score_with", "resolve_scoring", "resolve_weights", "severity_of", "resolve_bands",
     "verdict_band", "build_payload", "render_text", "render_sarif", "line_hotspots",
     # fixes
     "autofix", "is_substitution", "SAFE_FIX_KEYS", "CODE_MASK_CHAR",

@@ -59,4 +59,5 @@ detector's model version with the calibration and redo it when the version
 changes: Pangram, GPTZero, Originality and Sapling all shipped new models in
 the second half of 2026, and an unpinned API call gets the new one silently.
 A verdict of "AI-assisted" or "mixed" on a rewrite of a machine draft is an
-accurate description, not a failure to fix (principle 9).
+accurate description, not a failure to fix (principle 9). The gate still counts
+GPTZero's `mixed` share as AI, so report that result rather than grinding at it.

@@ -56,7 +56,7 @@ def read_target(target):
 def main(argv=None):
     ap = argparse.ArgumentParser(
         description=__doc__.splitlines()[0],
-        epilog="Exit: 0 clear, 1 still flagged, 2 no detector configured.")
+        epilog="Exit: 0 clear, 1 still flagged, 2 could not verify.")
     ap.add_argument("target", help="file to verify, or - for stdin")
     ap.add_argument("--before", metavar="FILE",
                     help="also probe this earlier draft and report the movement")
@@ -69,7 +69,13 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     key_var, api_key = D.find_api_key()
-    text = read_target(args.target)
+    try:
+        text = read_target(args.target)
+        # Read before the first probe, so a bad path costs no detector call.
+        before = read_target(args.before) if args.before else None
+    except (OSError, ValueError) as exc:
+        sys.stderr.write("error: could not read input: %s\n" % exc)
+        return EXIT_UNAVAILABLE
     floor = hv_api.lint(text, register=args.register)
 
     if not api_key:
@@ -106,9 +112,9 @@ def main(argv=None):
     label, clear = D.verdict(p_ai, args.max_p_ai)
     result.update(status=label, p_ai=round(p_ai, 4))
 
-    if args.before:
+    if before is not None:
         try:
-            p_before = D.probe(read_target(args.before), api_key, key_var,
+            p_before = D.probe(before, api_key, key_var,
                                timeout=args.timeout)
             result["p_ai_before"] = round(p_before, 4)
             result["delta"] = round(p_before - p_ai, 4)

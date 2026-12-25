@@ -5,7 +5,7 @@ from .config.patterns import load_patterns
 from .engine import analyze
 from .reporting.payload import build_payload
 from .scoring.bands import resolve_bands
-from .scoring.floor import score
+from .scoring.floor import score_with
 from .scoring.weights import resolve_weights
 
 
@@ -20,7 +20,7 @@ def lint(text: str, register: str = "technical", dialect: str | None = None,
         patterns = load_patterns()
     hits, report, words = analyze(text, register, dialect, patterns)
     weights = resolve_weights(patterns)
-    floor = score(hits, words, weights)
+    floor = score_with(patterns, hits, words)
     return build_payload(hits, report, words, floor, register=register, dialect=dialect,
                          weights=weights, bands=resolve_bands(patterns))
 

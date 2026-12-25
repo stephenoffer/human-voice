@@ -34,7 +34,8 @@ class Unit:
     never compared. `release` marks a unit under a version or year heading.
     """
 
-    __slots__ = ("terms", "line", "block", "section", "text", "title", "release")
+    __slots__ = ("terms", "line", "block", "section", "text", "title", "release",
+                 "norm", "opening", "is_reference")
 
     def __init__(self, terms, line, block, section, text, title, release):
         self.terms = terms
@@ -44,6 +45,12 @@ class Unit:
         self.text = text
         self.title = title
         self.release = release
+
+    def index(self):
+        """Precompute what every pairwise comparison reads, once the text is final."""
+        self.norm = _norm(self.text)
+        self.opening = _opening(self.text)
+        self.is_reference = bool(REFERENCE_TITLE_RE.search(self.title))
 
 
 def _units(code_stripped):
@@ -207,6 +214,8 @@ class RestatementCheck(Check):
                  if len(u.terms) >= self.min_terms and not _CODELIKE_RE.search(u.text)
                  and not u.release]
         units = units[:MAX_RESTATEMENT_UNITS]
+        for unit in units:
+            unit.index()
         pairs = self._pairs(units, jaccard_min)
         ctx.report["restated_pairs"] = len(pairs)
         rate = len(pairs) / doc.word_count * 1000.0 if doc.word_count else 0.0
@@ -239,7 +248,6 @@ class RestatementCheck(Check):
         postings = {}
         pairs = []
         for i, unit in enumerate(units):
-            opening = _opening(unit.text)
             wraps_up = bool(FRAMING_TITLE_RE.match(unit.title))
             overlap = {}
             for t in unit.terms:
@@ -252,11 +260,11 @@ class RestatementCheck(Check):
                     continue
                 if (other.section == unit.section) if sectioned else (i - j < self.min_gap):
                     continue
-                if _norm(other.text) == _norm(unit.text):
+                if other.norm == unit.norm:
                     continue
-                if not wraps_up and opening and _opening(other.text) == opening:
+                if not wraps_up and unit.opening and other.opening == unit.opening:
                     continue
-                if REFERENCE_TITLE_RE.search(unit.title) and REFERENCE_TITLE_RE.search(other.title):
+                if unit.is_reference and other.is_reference:
                     continue
                 union = len(unit.terms) + len(other.terms) - shared
                 jac = shared / union if union else 0.0

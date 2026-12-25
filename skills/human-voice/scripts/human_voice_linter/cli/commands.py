@@ -11,13 +11,14 @@ import sys
 
 from ..checks.stylometry import habit_gaps
 from ..core.document import Document
+from ..core.files import replace_text, uses_crlf
 from ..core.log import warn
 from ..engine import analyze
 from ..fixes import autofix
 from ..reporting.payload import build_payload
 from ..reporting.sarif import render_sarif
 from ..reporting.text import render_text
-from ..scoring.floor import score
+from ..scoring.floor import score_with
 from .inputs import MAX_CHARS, collect_targets, read_input
 from .settings import filter_hits, resolve_register
 
@@ -40,7 +41,7 @@ def analyze_target(target, args, settings):
     if getattr(args, "voice", None):
         add_voice_gaps(report, text, [read_input(p) for p in args.voice])
     hits = filter_hits(hits, set(args.enable or []), set(args.disable or []))
-    floor = score(hits, words, settings.weights)
+    floor = score_with(settings.patterns, hits, words)
     # `inferred_register` is additive and OPTIONAL: present only when --register
     # auto actually inferred, so a consumer that never asks for inference sees a
     # byte-identical payload.
@@ -73,20 +74,20 @@ class FixCommand(Command):
             sys.stderr.write("error: --fix target is a directory: %s\n" % target)
             return 2
         original = read_input(target)
-        # read_input normalizes to LF. Writing that back would rewrite every line
-        # ending in a CRLF file, which shows up as a whole-file diff for a
-        # three-word fix, so restore whatever the file actually used.
+        # read_input replaces undecodable bytes, drops a BOM and normalizes to LF.
+        # That is fine for scoring and not for writing back: a Latin-1 file would
+        # lose every accent, and a CRLF file would show up as a whole-file diff.
+        with open(target, "rb") as fh:
+            raw = fh.read()
         try:
-            with open(target, "rb") as fh:
-                crlf = b"\r\n" in fh.read(65536)
-        except OSError:
-            crlf = False
+            bom = raw.decode("utf-8").startswith("\ufeff")
+        except UnicodeDecodeError as exc:
+            sys.stderr.write("error: %s is not UTF-8 (%s); --fix would corrupt it. "
+                             "Convert the file first.\n" % (target, exc))
+            return 2
         # read_input truncates at MAX_CHARS. Writing that back would silently
         # delete the tail of a large file, so refuse rather than destroy it.
-        try:
-            on_disk_size = os.path.getsize(target)
-        except OSError:
-            on_disk_size = 0
+        on_disk_size = len(raw)
         if args.fix and on_disk_size > MAX_CHARS:
             sys.stderr.write(
                 "error: %s is %d bytes, over the %d-char read limit; --fix would "
@@ -101,29 +102,15 @@ class FixCommand(Command):
         if args.fix_dry_run:
             sys.stdout.write(fixed)
             return 0
-        if fixed != original and not self._write(target, fixed, crlf):
-            return 2
+        if fixed != original:
+            try:
+                replace_text(target, ("\ufeff" if bom else "") + fixed, uses_crlf(raw))
+            except OSError as exc:
+                sys.stderr.write("error: could not write %s: %s\n" % (target, exc))
+                return 2
         sys.stderr.write("autofix: %d swap(s), %d emoji, %d dash(es) in %s\n"
                          % (swaps, emoji, dashes, target))
         return 0
-
-    @staticmethod
-    def _write(target, text, crlf):
-        """Write through a temp file in the same directory and replace atomically,
-        so an interrupted run cannot leave a half-written draft."""
-        tmp = target + ".hv-tmp"
-        try:
-            with open(tmp, "w", encoding="utf-8", newline="") as fh:
-                fh.write(text.replace("\n", "\r\n") if crlf else text)
-            os.replace(tmp, target)
-        except OSError as exc:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            sys.stderr.write("error: could not write %s: %s\n" % (target, exc))
-            return False
-        return True
 
 
 class CompareCommand(Command):
@@ -137,10 +124,11 @@ class CompareCommand(Command):
         base = analyze_target(args.baseline, args, self.settings)[0]
         cur = analyze_target(args.input[0], args, self.settings)[0]
         delta = round(cur["score"] - base["score"], 1)
+        failed = args.fail_over is not None and cur["score"] > args.fail_over
         if args.json:
             print(json.dumps({"baseline": base, "current": cur,
                               "score_delta": delta}, indent=2))
-            return 0
+            return int(failed)
         print("compare: %s [%s %.1f]  ->  %s [%s %.1f]   delta %+.1f" % (
             base["input"], base["verdict"], base["score"],
             cur["input"], cur["verdict"], cur["score"], delta))
@@ -156,7 +144,7 @@ class CompareCommand(Command):
                       else "away from")
             print("         function-word delta %.3f -> %.3f  (%s the human "
                   "median %s; diagnostic, unscored)" % (b_sty, c_sty, toward, med))
-        return 0
+        return int(failed)
 
 
 class LintCommand(Command):
@@ -167,10 +155,12 @@ class LintCommand(Command):
         targets = collect_targets(args.input, args.recursive)
         results = []
         worst = 0.0
+        checked = 0
         for target in targets:
             payload, hits, report, words, floor = analyze_target(target, args, self.settings)
             results.append(payload)
             worst = max(worst, floor)
+            checked += words
             if args.json or args.sarif:
                 continue
             if args.quiet:
@@ -188,6 +178,9 @@ class LintCommand(Command):
         elif args.json:
             print(json.dumps(results[0] if len(results) == 1 else results, indent=2))
 
+        if args.fail_over is not None and not checked:
+            sys.stderr.write("error: --fail-over had no text to check\n")
+            return 2
         if args.fail_over is not None and worst > args.fail_over:
             return 1
         return 0

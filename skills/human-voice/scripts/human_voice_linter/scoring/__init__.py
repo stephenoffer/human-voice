@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from .bands import resolve_bands, verdict_band
-from .floor import resolve_scoring, score
+from .floor import resolve_scoring, score, score_with
 from .weights import resolve_weights, severity_of
 
 __all__ = [
@@ -15,6 +15,7 @@ __all__ = [
     "verdict_band",
     "resolve_scoring",
     "score",
+    "score_with",
     "resolve_weights",
     "severity_of",
 ]

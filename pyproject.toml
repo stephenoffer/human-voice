@@ -12,7 +12,9 @@ license = { text = "MIT" }
 # library alone. Dev-only tools live in the optional 'dev' extra below.
 
 [project.optional-dependencies]
-dev = ["ruff", "mypy", "pytest"]
+# The tools run on 3.10+; current mypy and pytest have no release for 3.8 or 3.9, and
+# without the markers an update that has to resolve for those versions fails.
+dev = ["ruff", "mypy; python_version >= '3.10'", "pytest; python_version >= '3.10'"]
 
 [tool.hatch.version]
 path = ".claude-plugin/plugin.json"

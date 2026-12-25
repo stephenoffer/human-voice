@@ -168,9 +168,10 @@ watermarks stay where they are.
   </picture>
 </p>
 
-The chart comes straight from the committed eval output. CI fails if those
-numbers drift. The classifiers run locally on open models, with nothing sent
-anywhere. The corpus is small and one person wrote all of it. Try the tool on
+The chart comes straight from the committed eval output. CI scores the corpus
+again and fails if the linter's numbers drift. The classifiers run by hand, on
+local open models with nothing sent anywhere, so their counts are from the last
+saved run. The corpus is small and one person wrote all of it. Try the tool on
 your own text before you trust it. [Caveats in full](docs/evidence.md).
 
 Docs: [getting started](docs/getting-started.md) ·

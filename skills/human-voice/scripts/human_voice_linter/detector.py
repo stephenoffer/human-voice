@@ -57,8 +57,10 @@ DETECTORS: dict = {
         "body": lambda text: {"document": text},
         # Current docs (docs.gptzero.me, Dec 2026): class_probabilities with
         # human/ai/mixed keys in [0,1]. The older completely_generated_prob is
-        # read if a response still carries it.
+        # read if a response still carries it. "mixed" means part of the document
+        # reads as AI, so it counts toward p(AI): 0.05 ai with 0.90 mixed is not clear.
         "path": ("documents", 0, "class_probabilities", "ai"),
+        "also_paths": (("documents", 0, "class_probabilities", "mixed"),),
         "fallback_paths": (("documents", 0, "completely_generated_prob"),),
     },
     "ORIGINALITY_API_KEY": {
@@ -197,7 +199,12 @@ def probe(text, api_key=None, key_var=None, timeout=30, opener=None, poll_interv
         payload = _await_task(spec, payload, headers, timeout, opener, poll_interval)
 
     try:
-        raw = dig(payload, spec["path"])
+        raw = float(dig(payload, spec["path"]))
+        for path in spec.get("also_paths", ()):
+            try:
+                raw = min(1.0, raw + float(dig(payload, path)))
+            except KeyError:
+                continue
     except KeyError:
         for path in spec.get("fallback_paths", ()):
             try:

@@ -20,7 +20,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
+import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -145,18 +147,21 @@ def mcp_config(client, python=None):
     """The exact snippet (or command) that registers the MCP server in `client`."""
     py = python or ("python" if os.name == "nt" else "python3")
     script = MCP_SCRIPT
+    # For the lines a person pastes into a shell; the JSON and TOML forms need none.
+    shell = (subprocess.list2cmdline([py, script]) if os.name == "nt"
+             else "%s %s" % (shlex.quote(py), shlex.quote(script)))
     std = {"mcpServers": {"human-voice": {"command": py, "args": [script]}}}
     if client == "claude-code":
-        return "claude mcp add human-voice -- %s %s" % (py, script)
+        return "claude mcp add human-voice -- " + shell
     if client == "gemini":
-        return ("gemini mcp add human-voice %s %s\n\n# or, installing the whole repo as an "
+        return ("gemini mcp add human-voice %s\n\n# or, installing the whole repo as an "
                 "extension bundles the skill and the server:\n"
                 "gemini extensions install https://github.com/stephenoffer/human-voice"
-                % (py, script))
+                % shell)
     if client == "codex":
-        return ("codex mcp add human-voice -- %s %s\n\n# or in ~/.codex/config.toml:\n"
+        return ("codex mcp add human-voice -- %s\n\n# or in ~/.codex/config.toml:\n"
                 "[mcp_servers.human-voice]\ncommand = %s\nargs = [%s]"
-                % (py, script, json.dumps(py), json.dumps(script)))
+                % (shell, json.dumps(py), json.dumps(script)))
     if client == "vscode":
         return "# .vscode/mcp.json\n" + json.dumps(
             {"servers": {"human-voice": {"type": "stdio", "command": py, "args": [script]}}}, indent=2)

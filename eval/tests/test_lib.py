@@ -4,6 +4,7 @@ These verify the extracted metric functions against hand-computed inputs, so the
 math is checked independently of the corpus. The eval scripts themselves stay
 runnable with the bare standard library; pytest is only a dev-time safety net.
 """
+import json
 import os
 import sys
 
@@ -73,6 +74,21 @@ def test_compare_results_pass_and_fail():
     live = {**golden, "default": {**golden["default"],
             "confusion": {"tp": 4, "fp": 1, "tn": 4, "fn": 1}}}
     assert any("confusion" in d for d in lib.compare_results(live, golden))
+
+
+def test_compare_results_gates_the_published_numbers():
+    with open(lib.RESULTS_PATH, encoding="utf-8") as fh:
+        text = fh.read()
+    golden = json.loads(text)
+    assert lib.compare_results(golden, golden) == []
+    for section, key in (("modern_ai", "flagged"), ("modern_ai_rewritten", "flagged_after"),
+                         ("modern_ai_rewritten", "mean_after")):
+        live = json.loads(text)
+        live[section][key] += 1
+        assert any(key in d for d in lib.compare_results(live, golden)), key
+    live = json.loads(text)
+    live["hard_negatives"]["esl_formal"]["flagged"] += 1
+    assert any("esl_formal" in d for d in lib.compare_results(live, golden))
 
 
 def test_metrics_by_register_marks_single_class():

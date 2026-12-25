@@ -1,22 +1,27 @@
 """fixers — the three deterministic rewrites, each a Fixer.
 
-A Fixer proposes (start, end, replacement) edits against the masked text; the
-base class masks, collects, and splices. Only edits unambiguous enough to apply
+A Fixer proposes (start, end, replacement, category) edits against the masked
+text; the base class masks, collects, and splices. Only edits unambiguous enough to apply
 without human judgment belong here.
 """
 from __future__ import annotations
 
 import re
 
+from ..config.directives import parse_directives
 from ..config.patterns import as_phrase_list
 from ..text.dashes import is_numeric_en_dash
-from ..text.markdown import EMOJI_RE, TABLE_ROW_RE, TABLE_SEP_RE
-from ..text.phrases import phrase_regex
+from ..text.markdown import EMOJI_RE, HEADING_LINE_RE, TABLE_ROW_RE, TABLE_SEP_RE
+from ..text.phrases import overlaps, phrase_regex, protected_spans
 from .masking import apply_edits, mask_code
 
 
 class Fixer:
-    """One class of edit. Subclasses implement `edits(masked, patterns, register)`."""
+    """One class of edit. Subclasses implement `edits(masked, patterns, register)`.
+
+    An edit's category is the lint category it answers, so an inline ignore
+    comment naming that category holds the edit back as it does the finding.
+    """
 
     name = ""
 
@@ -24,8 +29,28 @@ class Fixer:
         raise NotImplementedError
 
     def apply(self, text, patterns, register):
-        """(new_text, applied_count). Re-masks `text`, so code is never touched."""
-        return apply_edits(text, self.edits(mask_code(text), patterns, register))
+        """(new_text, applied_count). Re-masks `text`, so code is never touched, and
+        skips whatever the linter would not flag: protected terms, ignored lines."""
+        masked = mask_code(text)
+        protected = protected_spans(masked, patterns)
+        ignored = parse_directives(text)
+        return apply_edits(text, [
+            (start, end, rep) for start, end, rep, category
+            in self.edits(masked, patterns, register)
+            if not overlaps(start, end, protected)
+            and not _ignored(text, start, end, category, ignored)])
+
+
+def _ignored(text, start, end, category, ignored):
+    """True when an ignore comment covers `category` on a line the edit touches."""
+    if not ignored:
+        return False
+    first = text.count("\n", 0, start) + 1
+    for line in range(first, first + text.count("\n", start, end) + 1):
+        cats = ignored.get(line, ())
+        if cats is None or category in cats:
+            return True
+    return False
 
 
 def _match_case(original, replacement):
@@ -70,7 +95,7 @@ class SwapFixer(Fixer):
                 if rx is None:
                     continue
                 for m in rx.finditer(masked):
-                    edits.append((m.start(), m.end(), _match_case(m.group(0), suggestion)))
+                    edits.append((m.start(), m.end(), _match_case(m.group(0), suggestion), key))
         return edits
 
 
@@ -99,7 +124,7 @@ class EmojiFixer(Fixer):
             # Keep one space only when the emoji sat between two words; otherwise the
             # emoji (and its padding) goes entirely.
             flanked = bool(before) and not before.isspace() and bool(after) and not after.isspace()
-            edits.append((m.start(), m.end(), " " if flanked else ""))
+            edits.append((m.start(), m.end(), " " if flanked else "", "formatting"))
         return edits
 
 
@@ -111,8 +136,10 @@ DASH_KEEP_REGISTERS = frozenset({"creative"})
 # keeps the surrounding inline spaces in the match so they collapse cleanly:
 #   em-dash (tight or spaced), en-dash (range guard applied below),
 #   ASCII `--`, and a spaced hyphen between lowercase words.
+# A `--` with a space before it and none after is a command flag (`git commit
+# --amend` written without backticks), not a pause.
 AUTOFIX_DASH_RE = re.compile(
-    r"[ \t]*—[ \t]*|[ \t]*–[ \t]*|(?<=\w)[ \t]*--[ \t]*(?=\w)|[ \t]--[ \t]"
+    r"[ \t]*—[ \t]*|[ \t]*–[ \t]*|(?<=\w)--[ \t]*(?=\w)|[ \t]--[ \t]"
     r"|(?<=[a-z]) - (?=[a-z])")
 
 # A paired dashed aside on one line: "the result — surprisingly — held". Rewriting
@@ -186,7 +213,7 @@ class DashFixer(Fixer):
             after = cs[m.end()] if m.end() < len(cs) else ""
             lead = "" if (not before or before.isspace()) else " "
             trail = "" if (not after or after.isspace() or after in ".,;:!?") else " "
-            edits.append((m.start(), m.end(), "%s(%s)%s" % (lead, inner, trail)))
+            edits.append((m.start(), m.end(), "%s(%s)%s" % (lead, inner, trail), "em_dash"))
             paired_spans.append((m.start(), m.end()))
         for m in AUTOFIX_DASH_RE.finditer(cs):
             if any(a <= m.start() < b for a, b in paired_spans):
@@ -196,6 +223,7 @@ class DashFixer(Fixer):
             if any(a <= m.start() < b for a, b in table_spans):
                 continue
             start, end = m.start(), m.end()
+            category = "em_dash" if re.search("[—–]", m.group(0)) else "dash_style"
             after = cs[end] if end < len(cs) else ""
             # A dash that opens a wrapped line must not leave the comma stranded at the
             # start of that line ("...rewritten text\n, a figure about..."). Pull the
@@ -203,16 +231,22 @@ class DashFixer(Fixer):
             # where a writer would have put it.
             if cs[:start].endswith("\n") or (start and cs[start - 1] == "\n"):
                 nl = cs.rfind("\n", 0, start)
+                # Only prose can take the comma. After a quote, a code fence, a
+                # heading, a table row or a finished sentence, leave the dash alone.
+                above = cs[cs.rfind("\n", 0, max(nl, 0)) + 1:max(nl, 0)]
+                if (not above[-1:].isalnum() or HEADING_LINE_RE.match(above)
+                        or any(a <= nl - 1 < b for a, b in table_spans)):
+                    continue
                 if nl >= 0:
                     mark = _dash_replacement(cs, end)
                     start = nl
                     rep = (mark + "\n") if (after and after != "\n") else mark
-                    edits.append((start, end, rep))
+                    edits.append((start, end, rep, category))
                     continue
             # A comma needs no trailing space at end-of-line / end-of-text.
             mark = _dash_replacement(cs, end)
             rep = (mark + " ") if (after and after != "\n") else mark
-            edits.append((start, end, rep))
+            edits.append((start, end, rep, category))
         return edits
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rewrite or generate prose with the human-voice skill on any LLM provider.
 
-    export OPENAI_API_KEY=...        # or ANTHROPIC / GEMINI / MISTRAL / XAI / ... 
+    export OPENAI_API_KEY=...        # or ANTHROPIC / GEMINI / MISTRAL / XAI / ...
     python3 humanize.py draft.md
     python3 humanize.py draft.md -m anthropic/claude-sonnet-5 --in-place
     python3 humanize.py draft.md -m ollama/qwen3:32b --references none

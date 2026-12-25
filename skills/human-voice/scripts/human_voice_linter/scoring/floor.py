@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from ..config.defaults import CATEGORY_WEIGHTS, DEFAULTS
+from .weights import resolve_weights
 
 
 def score(hits: list, word_count: int, weights: dict | None = None,
           doc_points: float | None = None, category_cap: float | None = None,
-          doc_cap_per_category: int | None = None) -> float:
+          doc_cap_per_category: float | None = None,
+          density_floor: float | None = None) -> float:
     """Length-stable floor score.
 
     Two kinds of finding cannot share one denominator. An *instance* tell (a
@@ -50,7 +52,9 @@ def score(hits: list, word_count: int, weights: dict | None = None,
     # scored as "9 per 1000 words" and drove the category straight into its cap,
     # so a normal human note outscored a 2000-word document with ten of them. The
     # floor makes a short text's score proportional to what is actually in it.
-    denominator = max(word_count, DEFAULTS["scoring"]["density_floor_words"])
+    if density_floor is None:
+        density_floor = DEFAULTS["scoring"]["density_floor_words"]
+    denominator = max(word_count, density_floor)
     per_1k = 0.0
     if word_count:
         for weighted in per_category.values():
@@ -58,20 +62,28 @@ def score(hits: list, word_count: int, weights: dict | None = None,
     return round(per_1k + doc_weight * doc_points, 1)
 
 
+def _knob(patterns: dict, key: str):
+    """One number from the pattern file's `scoring` block, or its default."""
+    cfg = patterns.get("scoring") if isinstance(patterns, dict) else None
+    if isinstance(cfg, dict) and key in cfg:
+        try:
+            return float(cfg[key])
+        except (TypeError, ValueError):
+            pass
+    return DEFAULTS["scoring"][key]
+
+
 def resolve_scoring(patterns: dict) -> tuple:
     """(doc_hit_points, category_cap, doc_cap_per_category) over the defaults."""
-    base = DEFAULTS["scoring"]
-    cfg = patterns.get("scoring") if isinstance(patterns, dict) else None
-    out = []
-    for key in ("doc_hit_points", "category_cap", "doc_cap_per_category"):
-        val = base[key]
-        if isinstance(cfg, dict) and key in cfg:
-            try:
-                val = float(cfg[key])
-            except (TypeError, ValueError):
-                val = base[key]
-        out.append(val)
-    return tuple(out)
+    return tuple(_knob(patterns, key) for key in
+                 ("doc_hit_points", "category_cap", "doc_cap_per_category"))
 
 
-__all__ = ["score", "resolve_scoring"]
+def score_with(patterns: dict, hits: list, word_count: int) -> float:
+    """The floor score under a pattern file's own weights and `scoring` block."""
+    doc_points, category_cap, doc_cap = resolve_scoring(patterns)
+    return score(hits, word_count, resolve_weights(patterns), doc_points, category_cap, doc_cap,
+                 _knob(patterns, "density_floor_words"))
+
+
+__all__ = ["score", "score_with", "resolve_scoring"]

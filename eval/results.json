@@ -203,33 +203,33 @@
     }
   },
   "by_category_ai_share": {
-    "filler": 0.1215,
-    "meta_commentary": 0.1159,
-    "bold_bullets": 0.0926,
-    "rule_of_three": 0.0878,
-    "puffery": 0.085,
-    "aidiolect": 0.0646,
-    "soft_filler": 0.0626,
-    "jargon": 0.0564,
-    "vague_attribution": 0.0463,
+    "filler": 0.1217,
+    "meta_commentary": 0.116,
+    "bold_bullets": 0.0927,
+    "puffery": 0.0851,
+    "rule_of_three": 0.084,
+    "aidiolect": 0.0647,
+    "soft_filler": 0.0627,
+    "jargon": 0.0565,
+    "vague_attribution": 0.0464,
     "significance_inflation": 0.0451,
     "antithesis": 0.0366,
     "burstiness": 0.0231,
-    "negative_listing": 0.0193,
+    "negative_listing": 0.0194,
     "assistant_shape": 0.0165,
     "cliche_metaphor": 0.0143,
     "transitions": 0.0142,
     "sycophancy": 0.013,
-    "paragraph_uniformity": 0.0123,
-    "vague_declarative": 0.0123,
+    "paragraph_uniformity": 0.0124,
+    "vague_declarative": 0.0124,
     "sentence_shape": 0.0099,
     "chatbot_scaffold": 0.0087,
     "heading_structure": 0.0065,
     "false_agency": 0.0062,
     "copula_avoidance": 0.006,
     "redundancy": 0.0057,
+    "model_tics": 0.0056,
     "five_paragraph_shape": 0.0049,
-    "ngram_repetition": 0.0029,
     "parallel_structure": 0.0025,
     "nominalization": 0.0016,
     "svo_monotony": 0.0016,
@@ -265,7 +265,7 @@
     "f1": 0.9474,
     "score_min": 0.0,
     "score_median": 17.0,
-    "score_max": 47.2,
+    "score_max": 44.1,
     "missed": [
       "ai_modern/m09_creative_scene.md",
       "ai_modern/m17_email_project.md"
@@ -275,7 +275,7 @@
     "n": 20,
     "threshold": 5.0,
     "unpaired": [],
-    "mean_before": 17.285,
+    "mean_before": 17.295,
     "mean_after": 1.3,
     "clean_before": 2,
     "clean_after": 20,
@@ -294,9 +294,9 @@
       },
       {
         "file": "m02_business_review.md",
-        "before": 12.7,
+        "before": 16.0,
         "after": 3.0,
-        "before_verdict": "watch",
+        "before_verdict": "strong-tell",
         "after_verdict": "clean",
         "register": "business"
       },
@@ -382,7 +382,7 @@
       },
       {
         "file": "m13_technical_postmortem.md",
-        "before": 47.2,
+        "before": 44.1,
         "after": 3.0,
         "before_verdict": "strong-tell",
         "after_verdict": "clean",
@@ -520,23 +520,31 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 32.35,
+      "threshold": 30.0,
       "f1": 0.9787,
       "precision": 1.0,
       "recall": 0.9583,
       "accuracy": 0.9841,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 42.0,
+      "f1": 0.9787,
+      "precision": 1.0,
+      "recall": 0.9583,
+      "accuracy": 0.9841,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 44.35,
+      "f1": 0.9565,
+      "precision": 1.0,
+      "recall": 0.9167,
+      "accuracy": 0.9683,
       "human_fpr": 0.0
     },
     {
       "threshold": 46.7,
-      "f1": 0.9787,
-      "precision": 1.0,
-      "recall": 0.9583,
-      "accuracy": 0.9841,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 46.85,
       "f1": 0.9565,
       "precision": 1.0,
       "recall": 0.9167,
@@ -544,15 +552,7 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 47.0,
-      "f1": 0.9565,
-      "precision": 1.0,
-      "recall": 0.9167,
-      "accuracy": 0.9683,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 47.65,
+      "threshold": 47.5,
       "f1": 0.9333,
       "precision": 1.0,
       "recall": 0.875,
@@ -632,23 +632,31 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 58.85,
+      "threshold": 58.5,
       "f1": 0.7692,
       "precision": 1.0,
       "recall": 0.625,
       "accuracy": 0.8571,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 60.0,
+      "f1": 0.7692,
+      "precision": 1.0,
+      "recall": 0.625,
+      "accuracy": 0.8571,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 60.35,
+      "f1": 0.7368,
+      "precision": 1.0,
+      "recall": 0.5833,
+      "accuracy": 0.8413,
       "human_fpr": 0.0
     },
     {
       "threshold": 60.7,
-      "f1": 0.7692,
-      "precision": 1.0,
-      "recall": 0.625,
-      "accuracy": 0.8571,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 61.2,
       "f1": 0.7368,
       "precision": 1.0,
       "recall": 0.5833,
@@ -656,15 +664,7 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 61.7,
-      "f1": 0.7368,
-      "precision": 1.0,
-      "recall": 0.5833,
-      "accuracy": 0.8413,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 62.35,
+      "threshold": 61.85,
       "f1": 0.7027,
       "precision": 1.0,
       "recall": 0.5417,
@@ -712,31 +712,23 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 70.15,
+      "threshold": 70.65,
       "f1": 0.5882,
       "precision": 1.0,
       "recall": 0.4167,
       "accuracy": 0.7778,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 71.3,
-      "f1": 0.5882,
-      "precision": 1.0,
-      "recall": 0.4167,
-      "accuracy": 0.7778,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 71.8,
-      "f1": 0.5455,
-      "precision": 1.0,
-      "recall": 0.375,
-      "accuracy": 0.7619,
       "human_fpr": 0.0
     },
     {
       "threshold": 72.3,
+      "f1": 0.5882,
+      "precision": 1.0,
+      "recall": 0.4167,
+      "accuracy": 0.7778,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 73.5,
       "f1": 0.5455,
       "precision": 1.0,
       "recall": 0.375,
@@ -744,7 +736,15 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 80.3,
+      "threshold": 74.7,
+      "f1": 0.5455,
+      "precision": 1.0,
+      "recall": 0.375,
+      "accuracy": 0.7619,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 81.5,
       "f1": 0.5,
       "precision": 1.0,
       "recall": 0.3333,
@@ -776,31 +776,23 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 99.5,
+      "threshold": 100.65,
       "f1": 0.4,
       "precision": 1.0,
       "recall": 0.25,
       "accuracy": 0.7143,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 101.7,
-      "f1": 0.4,
-      "precision": 1.0,
-      "recall": 0.25,
-      "accuracy": 0.7143,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 102.85,
-      "f1": 0.3448,
-      "precision": 1.0,
-      "recall": 0.2083,
-      "accuracy": 0.6984,
       "human_fpr": 0.0
     },
     {
       "threshold": 104.0,
+      "f1": 0.4,
+      "precision": 1.0,
+      "recall": 0.25,
+      "accuracy": 0.7143,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 104.5,
       "f1": 0.3448,
       "precision": 1.0,
       "recall": 0.2083,
@@ -808,7 +800,15 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 113.35,
+      "threshold": 105.0,
+      "f1": 0.3448,
+      "precision": 1.0,
+      "recall": 0.2083,
+      "accuracy": 0.6984,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 110.5,
       "f1": 0.2857,
       "precision": 1.0,
       "recall": 0.1667,
@@ -816,7 +816,7 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 122.7,
+      "threshold": 116.0,
       "f1": 0.2857,
       "precision": 1.0,
       "recall": 0.1667,
@@ -824,7 +824,7 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 143.2,
+      "threshold": 139.85,
       "f1": 0.2222,
       "precision": 1.0,
       "recall": 0.125,
@@ -840,23 +840,31 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 167.0,
+      "threshold": 165.2,
       "f1": 0.1538,
       "precision": 1.0,
       "recall": 0.0833,
       "accuracy": 0.6508,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 166.7,
+      "f1": 0.1538,
+      "precision": 1.0,
+      "recall": 0.0833,
+      "accuracy": 0.6508,
+      "human_fpr": 0.0
+    },
+    {
+      "threshold": 168.5,
+      "f1": 0.08,
+      "precision": 1.0,
+      "recall": 0.0417,
+      "accuracy": 0.6349,
       "human_fpr": 0.0
     },
     {
       "threshold": 170.3,
-      "f1": 0.1538,
-      "precision": 1.0,
-      "recall": 0.0833,
-      "accuracy": 0.6508,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 171.8,
       "f1": 0.08,
       "precision": 1.0,
       "recall": 0.0417,
@@ -864,15 +872,7 @@
       "human_fpr": 0.0
     },
     {
-      "threshold": 173.3,
-      "f1": 0.08,
-      "precision": 1.0,
-      "recall": 0.0417,
-      "accuracy": 0.6349,
-      "human_fpr": 0.0
-    },
-    {
-      "threshold": 173.4,
+      "threshold": 170.4,
       "f1": 0.0,
       "precision": 0.0,
       "recall": 0.0,
@@ -940,7 +940,7 @@
       "label": "ai",
       "register": "business",
       "group": "ai",
-      "score": 71.3,
+      "score": 74.7,
       "verdict": "strong-tell",
       "words": 134
     },
@@ -967,7 +967,7 @@
       "label": "ai",
       "register": "academic",
       "group": "ai",
-      "score": 47.0,
+      "score": 42.0,
       "verdict": "strong-tell",
       "words": 144
     },
@@ -1021,7 +1021,7 @@
       "label": "ai",
       "register": "creative",
       "group": "ai",
-      "score": 61.7,
+      "score": 60.0,
       "verdict": "strong-tell",
       "words": 165
     },
@@ -1039,7 +1039,7 @@
       "label": "ai",
       "register": "technical",
       "group": "ai",
-      "score": 101.7,
+      "score": 105.0,
       "verdict": "strong-tell",
       "words": 162
     },
@@ -1057,7 +1057,7 @@
       "label": "ai",
       "register": "business",
       "group": "ai",
-      "score": 173.3,
+      "score": 166.7,
       "verdict": "strong-tell",
       "words": 188
     },
@@ -1066,7 +1066,7 @@
       "label": "ai",
       "register": "academic",
       "group": "ai",
-      "score": 122.7,
+      "score": 116.0,
       "verdict": "strong-tell",
       "words": 203
     },
@@ -1111,8 +1111,8 @@
       "label": "ai_modern",
       "register": "business",
       "group": "ai_modern",
-      "score": 12.7,
-      "verdict": "watch",
+      "score": 16.0,
+      "verdict": "strong-tell",
       "words": 212
     },
     {
@@ -1210,7 +1210,7 @@
       "label": "ai_modern",
       "register": "technical",
       "group": "ai_modern",
-      "score": 47.2,
+      "score": 44.1,
       "verdict": "strong-tell",
       "words": 326
     },

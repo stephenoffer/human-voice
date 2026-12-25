@@ -6,14 +6,20 @@ No test touches the network: every provider call goes through an injected opener
 """
 import datetime
 import hashlib
+import http.client
 import io
 import json
 import os
 import re
+import shutil
+import socket
+import stat
+import subprocess
 import sys
 import tempfile
 import unittest
 import urllib.error
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(ROOT, "skills", "human-voice")
@@ -21,7 +27,7 @@ SCRIPTS = os.path.join(SKILL, "scripts")
 sys.path.insert(0, SCRIPTS)
 sys.path.insert(0, ROOT)
 
-from human_voice_llm import invariants, mcp_server, prompt, providers  # noqa: E402
+from human_voice_llm import cli, invariants, mcp_server, prompt, providers  # noqa: E402
 from human_voice_llm.loop import humanize  # noqa: E402
 
 import install  # noqa: E402
@@ -233,6 +239,26 @@ class TransportTest(unittest.TestCase):
         self.assertIn("check the API key", str(ctx.exception))
 
 
+    def _post(self, exc):
+        calls = []
+
+        def opener(url, data, headers, timeout):
+            calls.append(url)
+            raise exc
+        with self.assertRaises(providers.ProviderError):
+            providers.post_json("https://x.test/v1", {}, {}, opener=opener, sleep=lambda s: None)
+        return len(calls)
+
+    def test_dropped_connection_is_retried_then_reported(self):
+        self.assertEqual(self._post(ConnectionResetError("reset")), 4)
+        self.assertEqual(self._post(http.client.RemoteDisconnected("gone")), 4)
+
+    def test_answers_already_paid_for_are_not_requested_again(self):
+        self.assertEqual(self._post(socket.timeout("timed out")), 1)
+        self.assertEqual(self._post(json.JSONDecodeError("bad", "", 0)), 1)
+        self.assertEqual(self._post(http.client.IncompleteRead(b"x")), 1)
+
+
 class PromptTest(unittest.TestCase):
     def test_system_prompt_is_the_whole_skill(self):
         api = prompt.build_system_prompt("api", "core")
@@ -274,7 +300,7 @@ class InvariantTest(unittest.TestCase):
                "and `cache.ttl`.\n\n```yaml\nttl: 60\n```\n")
         r = invariants.compare(self.SRC, bad)
         self.assertFalse(r["ok"])
-        self.assertIn("340", r["missing"]["numbers"])
+        self.assertIn("340 ms", r["missing"]["numbers"])
         self.assertIn("v2.4.1", r["missing"]["numbers"])
         self.assertIn("https://example.com/runbook", r["missing"]["links"])
         self.assertIn("[3]", r["missing"]["citations"])
@@ -285,7 +311,7 @@ class InvariantTest(unittest.TestCase):
     def test_context_numbers_are_sourced_and_comments_ignored(self):
         src = "<!-- score 3.3 -->\nLatency improved after the change."
         out = "Latency fell from 340 ms to 120 ms after the change."
-        self.assertEqual(invariants.compare(src, out)["added"], {"numbers": ["120", "340"]})
+        self.assertEqual(invariants.compare(src, out)["added"], {"numbers": ["120 ms", "340 ms"]})
         self.assertTrue(invariants.compare(src, out, context="p99: 340 ms before, 120 ms after")["ok"])
 
     def test_placeholders_reported_and_list_markers_ignored(self):
@@ -307,6 +333,67 @@ class InvariantTest(unittest.TestCase):
                          ("We run three replicas.", "We run 3 replicas."),
                          ("# 5 Things I Learned\n\n## Step 3: Run it\n\nIt works.", "It works.")):
             self.assertTrue(invariants.compare(src, out)["ok"], (src, out))
+
+    def test_changed_units_signs_and_code_block(self):
+        for src, out in [
+                ("Latency fell to 340 ms at peak.", "Latency fell to 340 s at peak."),
+                ("Latency fell to 340 ms at peak.", "Latency fell to 340 at peak."),
+                ("Up 40% here and 5% there.", "Up 40 here and 5% there."),
+                ("It holds 16 GB of data.", "It holds 16 TB of data."),
+                ("Wait 5 minutes.", "Wait 5 hours."),
+                ("We paid 5 USD per seat.", "We paid 5 EUR per seat."),
+                ("Margin was -5% this quarter.", "Margin was 5% this quarter."),
+                ("Margin was \u22125% this quarter.", "Margin was 5% this quarter."),
+                ("Keep p50 < 20 ms and p99 > 300 ms.", "Keep p50 < 90 ms and p99 > 300 ms."),
+                ("It reads 20 \u00b0C.", "It reads 20 \u00b0F."),
+                ("Steps:\n\n  ```\n  rm a\n  ```\n", "Steps:\n\n  ```\n  rm b\n  ```\n"),
+                ("Run it:\n\n    rm a.txt\n", "Run it:\n\n    rm b.txt\n"),
+                ("Set it:\n\n    x = 1\n", "Set it:\n\n    x = 10\n"),
+                ("Run it:\n\n    rm /tmp/a\n", "Run it:\n\n    rm /tmp/a /home\n"),
+                ("Do:\n\n    if a:\n        b()\n    c()\n", "Do:\n\n    if a:\n        b()\n        c()\n"),
+                ("```html\n<!-- port 80 -->\n```\n", "```html\n<!-- port 90 -->\n```\n"),
+                ("Open with `<!--`. It took 340 ms. Close with `-->`.",
+                 "Open with `<!--`. It took 900 s. Close with `-->`."),
+                ("It cost 5 million dollars.", "It cost 5 million euros."),
+                ("It holds 5 liters.", "It holds 5 gallons."),
+                ("Add 1 MB.", "Add 1 GB."),
+                ("Margin was -5% this quarter.", "Margin fell to 5% this quarter."),
+                ("1. Run it:\n\n        rm a.txt\n", "1. Run it:\n\n        rm b.txt\n")]:
+            self.assertFalse(invariants.compare(src, out)["ok"], (src, out))
+
+    def test_same_quantity_written_differently_passes(self):
+        for a, b in [
+                ("Uptime was 99 percent.", "Uptime was 99%."),
+                ("They work 40+ hours a week.", "They work over 40 hours a week."),
+                ("It took 8 or more hours.", "It took at least 8 hours."),
+                ("It ran 24 straight hours.", "It ran 24 hours straight."),
+                ("Allow 5 business days.", "Allow 5 days, counting business days only."),
+                ("It took 3 (three) weeks.", "It took 3 weeks."),
+                ("Stay within 1 mile.", "Stay within a mile."),
+                ("Add 1 GB.", "Add one GB."),
+                ("Sales changed by -40%.", "Sales fell 40%."),
+                ("Meet at 2 PM.", "Meet at 2pm."),
+                ("Up by one million.", "Up by 1 million."),
+                ("It took 340 ms.", "It took 340ms."),
+                ("A call of 5 minutes.", "A 5-minute call."),
+                ("It took three days.", "It took 3 days."),
+                ("From 5 minutes to 10 minutes.", "From 5 to 10 minutes."),
+                ("Pages 10-20 cover it.", "Pages 10\u201320 cover it."),
+                ("Margin was \u22125%.", "Margin was -5%."),
+                ("Sold in 5 US states.", "Sold in five US states."),
+                ("On March 5, days later, it broke.", "Days later, on March 5, it broke."),
+                ("It took 340\nms in all.", "It took 340 ms in all."),
+                ("One took 94 days and the other 187 days.", "One took 94 days, the other 187."),
+                ("<img src=\"a.png\" width=300> Text here.", "Text here."),
+                ("Run it:\n\n    rm a.txt\n", "Run it:\n\n```\nrm a.txt\n```\n"),
+                ("- One.\n\n    More on that here.\n", "- One. More about that here.\n"),
+                ("Hi.\n\n    We met on Monday and agreed on the plan.\n",
+                 "Hi.\n\nWe met Monday and agreed on the plan.\n")]:
+            for src, out in ((a, b), (b, a)):
+                if "<img" in out or "```" in src:
+                    continue  # markup and fences are one-way: a rewrite must keep them
+                r = invariants.compare(src, out)
+                self.assertTrue(r["ok"], (src, out, r["missing"], r["added"]))
 
     def test_merged_repeats_are_not_losses(self):
         # The architecture pass merges restated points; the identifier survives.
@@ -404,7 +491,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(r["best_pass"], 2)
         feedback = rec.calls[1]["body"]["messages"][-1]["content"]
         self.assertIn("Invariant check FAILED", feedback)
-        self.assertIn("'340'", feedback)
+        self.assertIn("'340 ms'", feedback)
 
     def test_format_error_recovers(self):
         rec = Recorder(["Sure! Here is the rewrite.", reply_for(self.after)])
@@ -501,6 +588,161 @@ class LoopTest(unittest.TestCase):
                          ["proper nouns the source never named: Globex"])
 
 
+    def test_second_model_does_not_inherit_the_first_ones_server(self):
+        src = "The cache holds 40 keys. We checked it on Monday, and nobody had touched it."
+        rec = Recorder([reply_for(src)])
+        humanize(src, model="compat/local", base_url="http://gateway.test/v1", env=KEYS,
+                 opener=rec, register="technical", second_model="anthropic/claude-sonnet-5")
+        sent = [(c["url"], "x-api-key" in {h.lower() for h in c["headers"]}) for c in rec.calls]
+        self.assertTrue(sent[-1][0].startswith("https://api.anthropic.com/"), sent)
+        self.assertFalse(any(key and "gateway.test" in url for url, key in sent), sent)
+        rec = Recorder([reply_for(src)])
+        humanize(src, model="compat/a", base_url="http://gateway.test/v1", env=KEYS,
+                 opener=rec, register="technical", second_model="compat/b")
+        self.assertTrue(all("gateway.test" in c["url"] for c in rec.calls))
+
+    def test_verify_needs_a_detector(self):
+        rec = Recorder([reply_for("Fine.")])
+        with self.assertRaisesRegex(ValueError, "detector key"):
+            humanize("Fine.", model="openai/x", env=KEYS, opener=rec, verify=True)
+        self.assertEqual(rec.calls, [])
+
+    def test_verify_is_not_met_when_the_detector_errors(self):
+        from human_voice_linter import detector
+        src = "The cache holds 40 keys. We checked it on Monday, and nobody had touched it."
+        env = dict(KEYS, GPTZERO_API_KEY="k")
+        for outcome, accepted in ((RuntimeError("down"), False), ([0.01], True), ([0.9], False)):
+            with mock.patch.object(detector, "probe", side_effect=(
+                    outcome if isinstance(outcome, Exception) else outcome * 9)):
+                r = humanize(src, model="openai/x", env=env, opener=Recorder([reply_for(src)]),
+                             verify=True, register="technical", max_passes=1)
+            self.assertIs(r["accepted"], accepted, r["detector"])
+
+    def test_network_failure_on_a_later_pass_keeps_the_earlier_one(self):
+        bad = "In today's fast-paced landscape, we leverage 40 keys to delve into robust synergy. " * 3
+        calls = []
+
+        def opener(url, data, headers, timeout):
+            calls.append(url)
+            if len(calls) == 1:
+                return Recorder([reply_for(bad)])(url, data, headers, timeout)
+            raise socket.timeout("read timed out")
+        r = humanize(bad, model="openai/x", env=KEYS, opener=opener, register="technical")
+        self.assertEqual((r["best_pass"], r["accepted"]), (1, False))
+
+
+class CliWriteTest(unittest.TestCase):
+    """What humanize.py does to files, through its real entry point."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="hv_cli_")
+        self.addCleanup(shutil.rmtree, self.dir)
+        self.path = os.path.join(self.dir, "draft.md")
+
+    def put(self, data, path=None):
+        with open(path or self.path, "wb") as fh:
+            fh.write(data)
+
+    def get(self, name="draft.md"):
+        with open(os.path.join(self.dir, name), "rb") as fh:
+            return fh.read()
+
+    def run_cli(self, rewrite, *extra, **kw):
+        finish = kw.get("finish", "stop")
+
+        def fake(text, **k):
+            return humanize(text, **dict(k, env=KEYS, opener=lambda *a: {"choices": [
+                {"message": {"content": reply_for(rewrite)}, "finish_reason": finish}]}))
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli, "humanize", fake), mock.patch.object(sys, "stdout", out), \
+                mock.patch.object(sys, "stderr", err):
+            rc = cli.main([self.path, "-m", "compat/x", "--base-url", "http://x.test", "--register", "technical",
+                           "--passes", "1"] + list(extra))
+        return rc, out.getvalue(), err.getvalue()
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false"] + list(args),
+                       cwd=self.dir, check=True, capture_output=True, timeout=30)
+
+    def test_backups_are_never_overwritten(self):
+        self.put(b"Original with 40 keys.\n")
+        self.assertEqual(self.run_cli("First with 40 keys.", "--in-place")[0], 0)
+        self.assertEqual(self.run_cli("Second with 40 keys.", "--in-place")[0], 0)
+        self.assertEqual(self.get("draft.md.bak"), b"Original with 40 keys.\n")
+        self.assertEqual(self.get("draft.md.bak-2"), b"First with 40 keys.\n")
+        self.assertEqual(self.get(), b"Second with 40 keys.\n")
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_uncommitted_edits_are_backed_up_and_committed_text_is_not(self):
+        self.put(b"Committed, 40 keys.\n")
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-qm", "x")
+        self.run_cli("Rewritten, 40 keys.", "--in-place")
+        self.assertEqual(sorted(os.listdir(self.dir)), [".git", "draft.md"])
+        self.run_cli("Rewritten again, 40 keys.", "--in-place")
+        self.assertEqual(self.get("draft.md.bak"), b"Rewritten, 40 keys.\n")
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_git_cannot_vouch_for_text_it_does_not_hold(self):
+        self.put(b"Committed, 40 keys.\n", os.path.join(self.dir, "draft1.md"))
+        self.put(b"Committed, 40 keys.\n")
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-qm", "x")
+        self.git("update-index", "--assume-unchanged", "draft.md")
+        for name in ("draft.md", "draft[1].md"):
+            self.path = os.path.join(self.dir, name)
+            self.put(b"Only on disk, 40 keys.\n")
+            self.assertEqual(self.run_cli("Rewritten, 40 keys.", "--in-place")[0], 0)
+            self.assertEqual(self.get(name + ".bak"), b"Only on disk, 40 keys.\n")
+
+    def test_a_missed_gate_leaves_the_file_alone(self):
+        src = b"Para one has 40 keys.\n\nPara two has 7 users.\n"
+        self.put(src)
+        rc, out, err = self.run_cli("Para one has", "--in-place", finish="length")
+        self.assertEqual((rc, out, self.get()), (1, "", src))
+        self.assertEqual(self.get("draft.rewrite.md"), b"Para one has\n")
+        self.assertIn("draft.rewrite.md", err)
+        self.run_cli("Lost the count", "--in-place")
+        self.assertEqual(self.get("draft.rewrite.md"), b"Para one has\n")
+        self.assertEqual(self.get("draft.rewrite-2.md"), b"Lost the count\n")
+
+    def test_json_still_writes(self):
+        self.put(b"Has 40 keys.\n")
+        out_path = os.path.join(self.dir, "out.md")
+        rc, out, _ = self.run_cli("It has 40 keys.", "--json", "-o", out_path,
+                                  "--audit", os.path.join(self.dir, "audit.md"))
+        self.assertEqual((rc, self.get("out.md")), (0, b"It has 40 keys.\n"))
+        self.assertEqual(json.loads(out)["written_to"], out_path)
+        self.assertIn(b"Audit", self.get("audit.md"))
+        self.assertEqual(self.run_cli("It has 40 keys.", "--json", "--in-place")[0], 0)
+        self.assertEqual(self.get(), b"It has 40 keys.\n")
+
+    def test_a_failed_write_still_hands_over_the_rewrite(self):
+        self.put(b"Has 40 keys.\n")
+        rc, out, err = self.run_cli("It has 40 keys.", "-o", os.path.join(self.dir, "no", "x.md"))
+        self.assertEqual((rc, out), (2, "It has 40 keys.\n"))
+        self.assertIn("could not write", err)
+
+    def test_line_endings_mode_and_symlink_survive(self):
+        real = os.path.join(self.dir, "real.md")
+        self.put(b"Has 40 keys.\r\nTwo.\r\n", real)
+        links = os.name != "nt"
+        if links:
+            os.chmod(real, 0o600)
+            os.symlink(real, self.path)
+        else:
+            self.path = real
+        self.assertEqual(self.run_cli("It has 40 keys.\nTwo.", "--in-place")[0], 0)
+        self.assertEqual(self.get("real.md"), b"It has 40 keys.\r\nTwo.\r\n")
+        if links:
+            self.assertTrue(os.path.islink(self.path))
+            self.assertEqual(stat.S_IMODE(os.stat(real).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.stat(self.path + ".bak").st_mode), 0o600)
+
+
 class McpTest(unittest.TestCase):
     def rpc(self, method, params=None, mid=1):
         return mcp_server.handle({"jsonrpc": "2.0", "id": mid, "method": method, "params": params or {}})
@@ -576,6 +818,12 @@ class InstallerTest(unittest.TestCase):
                 d, ".agents/skills/human-voice/scripts/human_voice_llm/__pycache__")))
             with open(os.path.join(d, "CONVENTIONS.human-voice.md"), encoding="utf-8") as fh:
                 self.assertIn("Running as a system prompt", fh.read())
+
+    def test_mcp_commands_survive_a_path_with_spaces(self):
+        with mock.patch.object(install, "MCP_SCRIPT", "/a b/mcp_server.py"):
+            for client in ("claude-code", "gemini", "codex"):
+                line = install.mcp_config(client).splitlines()[0]
+                self.assertRegex(line, r"""['"]/a b/mcp_server\.py['"]$""")
 
     def test_mcp_configs_parse(self):
         for client in install.MCP_CLIENTS:

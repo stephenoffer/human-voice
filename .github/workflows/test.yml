@@ -73,7 +73,7 @@ jobs:
           uv sync --locked --extra dev
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Ruff (lint)
-        run: ruff check skills/human-voice/scripts/human_voice_linter skills/human-voice/scripts/human_voice_llm install.py eval tests
+        run: ruff check skills/human-voice/scripts/human_voice_linter skills/human-voice/scripts/human_voice_llm skills/human-voice/scripts/*.py install.py eval tests
       - name: Mypy (type-check the package + eval/lib.py)
         run: mypy
       - name: Pytest (eval unit tests + stress wrapper)

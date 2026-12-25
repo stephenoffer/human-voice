@@ -135,7 +135,7 @@ prompt:
 # Dev-only tooling (needs `pip install ruff mypy pytest`). Never required at
 # runtime — the linter and eval run on the standard library alone.
 quality:
-	ruff check skills/human-voice/scripts/human_voice_linter skills/human-voice/scripts/human_voice_llm install.py eval tests
+	ruff check skills/human-voice/scripts/human_voice_linter skills/human-voice/scripts/human_voice_llm skills/human-voice/scripts/*.py install.py eval tests
 	mypy
 	pytest -q
 

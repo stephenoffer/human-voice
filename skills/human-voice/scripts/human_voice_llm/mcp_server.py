@@ -178,7 +178,7 @@ def call_tool(name, args):
         result = humanize(args.get("text") or "", model=args.get("model"),
                           mode=args.get("mode") or "fix", register=args.get("register") or "auto",
                           depth=args.get("depth") or "standard", context=args.get("context"),
-                          max_passes=int(args.get("max_passes") or 3))
+                          max_passes=min(max(int(args.get("max_passes") or 3), 1), 6))
         summary = {k: result[k] for k in ("provider", "model", "accepted", "register",
                                           "invariants", "best_pass")}
         summary["score_before"] = (result["before"] or {}).get("score")

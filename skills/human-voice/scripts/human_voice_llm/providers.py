@@ -29,9 +29,11 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import hmac
+import http.client
 import json
 import os
 import shutil
+import socket
 import subprocess
 import time
 import urllib.error
@@ -300,7 +302,10 @@ def _redact(text, secrets):
 
 def post_json(url, body, headers, timeout=300, opener=None, retries=3, secrets=(),
               sleep=time.sleep):
-    """POST JSON with retry on rate limits and transient 5xx. Returns parsed JSON.
+    """POST JSON with retry on rate limits, transient 5xx and dropped connections.
+    Returns parsed JSON; every failure is a ProviderError. A read that timed out, or
+    a body that is cut short or not JSON, is not retried: the model already ran, so
+    asking again would bill the same answer twice.
 
     `opener(url, data, headers, timeout)` replaces the network for tests. It may
     raise urllib.error.HTTPError to exercise the retry path.
@@ -339,6 +344,18 @@ def post_json(url, body, headers, timeout=300, opener=None, retries=3, secrets=(
                 continue
             raise ProviderError(_redact("cannot reach %s: %s" % (url.split("?")[0], exc.reason),
                                         secrets)) from None
+        except socket.timeout:  # an alias of TimeoutError only from Python 3.10
+            raise ProviderError("no answer from %s within %ss" % (
+                url.split("?")[0], timeout)) from None
+        except (ValueError, http.client.InvalidURL, http.client.IncompleteRead) as exc:
+            raise ProviderError(_redact("unusable response from %s: %s" % (
+                url.split("?")[0], exc), secrets)) from None
+        except (OSError, http.client.HTTPException) as exc:
+            if attempt <= retries:
+                sleep(2 ** attempt)
+                continue
+            raise ProviderError(_redact("connection to %s failed: %s: %s" % (
+                url.split("?")[0], type(exc).__name__, exc), secrets)) from None
 
 
 # ---------------------------------------------------------------------------

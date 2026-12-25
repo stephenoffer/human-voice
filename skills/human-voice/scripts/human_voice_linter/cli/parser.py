@@ -22,7 +22,8 @@ def build_parser():
     ap.add_argument("--patterns", default=PATTERNS_FILE, help="patterns JSON path")
     ap.add_argument("--fail-over", type=float, default=None, metavar="SCORE",
                     dest="fail_over",
-                    help="exit 1 when any floor score exceeds SCORE (for CI gating)")
+                    help="exit 1 when any floor score exceeds SCORE, 2 when there was "
+                         "nothing to check (for CI gating)")
     ap.add_argument("--voice", action="append", metavar="FILE",
                     help="a sample of the author's own writing (repeatable): report the "
                          "habits where the text falls outside the samples' range")

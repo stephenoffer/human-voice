@@ -107,7 +107,15 @@ def build_protected_spans(text, exceptions):
     return spans
 
 
+def protected_spans(text, patterns):
+    """Spans where an otherwise-flagged word is legitimate: fixed phrases
+    (context_exceptions) plus project-specific protected terms."""
+    return build_protected_spans(text, list(patterns.get("context_exceptions") or [])
+                                 + list(patterns.get("protected_terms") or []))
+
+
 __all__ = [
+    "protected_spans",
     "phrase_regex",
     "norm_phrase",
     "compile_phrase_matchers",

@@ -17,6 +17,48 @@ keep a copy. It still has no dependencies.
 `extra_phrases` in `.humanvoicerc` adds phrases to a list the linter ships, such as
 `chatbot_scaffold`.
 
+### `humanize.py --in-place` can't lose your draft
+
+- The file is replaced only when the rewrite meets every gate. One that falls
+  short is saved beside it as `draft.rewrite.md`. Before, a truncated reply could
+  replace the whole draft.
+- A `.bak` is never overwritten, and a tracked file with uncommitted edits now
+  gets one too.
+- Symlinks, permissions and line endings survive, here and in the linter's `--fix`.
+- `--json` no longer skips `-o`, `--in-place` and `--audit`.
+
+### Keys and gates
+
+- `--base-url` no longer applies to a `--second-model` from another provider.
+  It used to send that provider's API key to the first model's server. If you
+  combined the two flags, rotate the second provider's key.
+- `--verify` with no detector key exits 2. It used to report every gate met.
+- GPTZero's `mixed` share counts toward p(AI).
+- A dropped connection is retried, and any network failure on a later pass keeps
+  the best earlier rewrite.
+
+### The fact check sees units, signs and indented code
+
+340 ms turned into 340 s, or -5% into 5%, now blocks a rewrite. So does a number
+between `<` and `>`, and code in an indented block. "99 percent" and "99%" count
+as the same fact.
+
+### The linter
+
+- `--fix` leaves quotations, blockquotes, front matter, indented code, command
+  flags like `--amend`, `protected_terms` and ignored lines alone. It refuses a
+  file that isn't UTF-8 instead of damaging it.
+- `--fail-over` exits 2 when it found no text to check, and works with `--baseline`.
+- The `scoring` block in a pattern file now takes effect.
+- Long runs of `<` or `[` and documents with a thousand headings no longer take
+  many seconds.
+
+### The eval
+
+CI now checks the current-model, rewrite and non-native-writer numbers the README
+chart shows. Turning that on found the committed results slightly out of date (a
+mean of 17.285 against 17.295), so they are regenerated. The chart is unchanged.
+
 ## [0.12.0]
 
 Three of the four items 0.11.0 listed as open.

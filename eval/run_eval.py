@@ -172,7 +172,7 @@ def print_report(out):
                 f.split("/")[-1] for f in md["missed"]))
         print("  This is the number to trust. The 1.000 AUC above is measured")
         print("  against 2023-era caricature and overstates the floor's reach.")
-        rw = out.get("modern_ai_rewritten") or {}
+    rw = out.get("modern_ai_rewritten") or {}
     if rw.get("n"):
         print("AFTER THE SKILL: the same %d realistic-AI files, rewritten" % rw["n"])
         print("  mean floor %.1f -> %.1f     clean %d/%d -> %d/%d     flagged@%.1f %d -> %d"

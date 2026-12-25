@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 
+from human_voice_linter.core.files import replace_text, uses_crlf
+
 from . import prompt
 from .loop import DEFAULT_TARGET, humanize
 from .providers import PROVIDERS, ProviderError, describe_providers, resolve
@@ -71,14 +73,17 @@ def build_parser():
     g.add_argument("--target", type=float, default=DEFAULT_TARGET,
                    help="accept at or under this floor score (default %(default)s)")
     g.add_argument("--verify", action="store_true",
-                   help="also gate on an external detector (needs GPTZERO_API_KEY or similar)")
+                   help="also gate on an external detector (needs GPTZERO_API_KEY or similar; "
+                   "exits 2 without one)")
     g.add_argument("--max-p-ai", type=float, default=0.10)
     o = ap.add_argument_group("output")
     o.add_argument("-o", "--output", help="write the rewrite here (default stdout)")
     o.add_argument("--in-place", action="store_true",
-                   help="overwrite the input file (a .bak is kept unless git tracks it)")
+                   help="overwrite the input file once a rewrite meets every gate (a .bak is "
+                   "kept unless git has this exact version committed); a rewrite that falls "
+                   "short goes to FILE.rewrite.EXT instead")
     o.add_argument("--audit", metavar="FILE", help="write the audit here (default stderr)")
-    o.add_argument("--json", action="store_true", help="print the full result as JSON")
+    o.add_argument("--json", action="store_true", help="print the full result as JSON (-o, --in-place and --audit still write)")
     o.add_argument("-q", "--quiet", action="store_true", help="no progress lines")
     x = ap.add_argument_group("inspect")
     x.add_argument("--print-prompt", nargs="?", const="chat", choices=("chat", "api"),
@@ -98,23 +103,57 @@ def _read(path):
         return fh.read()
 
 
-def _git_tracked(path):
+def _committed(path):
+    """True when HEAD holds these exact bytes, so overwriting the file loses nothing.
+
+    Tracked is not enough, since uncommitted edits exist only on disk. Compared
+    here rather than by `git diff`, which reads a name like [id].md as a pattern
+    and trusts the assume-unchanged flag.
+    """
     git = shutil.which("git")
     if not git:
         return False
-    d = os.path.dirname(os.path.abspath(path))
+    d, name = os.path.split(os.path.realpath(path))
     try:
-        return subprocess.run([git, "ls-files", "--error-unmatch", os.path.basename(path)],
-                              cwd=d, capture_output=True, timeout=10).returncode == 0
-    except Exception:
+        head = subprocess.run([git, "cat-file", "blob", "HEAD:./" + name], cwd=d,
+                              capture_output=True, timeout=10, check=False)
+        with open(os.path.join(d, name), "rb") as fh:
+            return head.returncode == 0 and head.stdout == fh.read()
+    except (OSError, subprocess.SubprocessError):
         return False
 
 
-def _write(path, text):
-    tmp = path + ".hv-tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(text if text.endswith("\n") else text + "\n")
-    os.replace(tmp, path)
+def _unused(pattern):
+    """The first path `pattern % suffix` that does not exist, so nothing is replaced."""
+    path, n = pattern % "", 1
+    while os.path.lexists(path):
+        n += 1
+        path = pattern % ("-%d" % n)
+    return path
+
+
+def _write(path, text, crlf=False):
+    replace_text(path, text if text.endswith("\n") else text + "\n", crlf)
+
+
+def _save_in_place(path, result, say):
+    """Replace the source with an accepted rewrite, or put one that missed a gate
+    beside it. Returns the path written."""
+    with open(path, "rb") as fh:
+        crlf = uses_crlf(fh.read())
+    literal = path.replace("%", "%%")
+    if not result["accepted"]:
+        root, ext = os.path.splitext(literal)
+        beside = _unused(root + ".rewrite%s" + ext)
+        _write(beside, result["rewrite"], crlf)
+        say("a gate was missed, so %s is unchanged; the rewrite is at %s" % (path, beside))
+        return beside
+    if not _committed(path):
+        backup = _unused(literal + ".bak%s")
+        shutil.copy2(path, backup)
+        say("git does not have this version; original kept at %s" % backup)
+    _write(path, result["rewrite"], crlf)
+    return path
 
 
 def main(argv=None):
@@ -171,23 +210,28 @@ def main(argv=None):
     except KeyboardInterrupt:
         return 130
 
+    write_error = None
+    try:
+        if args.in_place:
+            result["written_to"] = _save_in_place(args.input, result, log or (lambda msg: None))
+        elif args.output:
+            _write(args.output, result["rewrite"])
+            result["written_to"] = args.output
+        if args.audit:
+            _write(args.audit, result["audit"])
+    except OSError as exc:
+        write_error = exc
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        if args.in_place:
-            if not _git_tracked(args.input):
-                shutil.copyfile(args.input, args.input + ".bak")
-                if log:
-                    log("not tracked by git; original kept at %s.bak" % args.input)
-            _write(args.input, result["rewrite"])
-        elif args.output:
-            _write(args.output, result["rewrite"])
-        else:
+        # A rewrite that could not be saved is printed: the model call is paid for.
+        if "written_to" not in result:
             sys.stdout.write(result["rewrite"].rstrip("\n") + "\n")
-        if args.audit:
-            _write(args.audit, result["audit"])
-        elif not args.quiet and result["audit"]:
+        if not args.audit and not args.quiet and result["audit"]:
             err.write("\n%s\n" % result["audit"])
+    if write_error:
+        err.write("human-voice: error: could not write: %s\n" % write_error)
+        return EXIT_ERROR
 
     if log:
         before = result["before"]

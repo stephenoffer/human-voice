@@ -104,7 +104,7 @@ choose and checks every pass.
 4. Try the variations:
 
    ```bash
-   humanize.py draft.md -m openai/gpt-5.6 --in-place          # overwrite (keeps a .bak if untracked)
+   humanize.py draft.md -m openai/gpt-5.6 --in-place          # overwrite if it passes (keeps a .bak if uncommitted)
    humanize.py draft.md --register marketing --depth full      # force the genre, do everything
    humanize.py brief.md --generate --context notes.md          # draft new copy from real material
    humanize.py draft.md --json > result.json                   # every pass, score and diff

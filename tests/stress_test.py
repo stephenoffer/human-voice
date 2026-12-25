@@ -1552,7 +1552,8 @@ finally:
 _pg = _D.probe("t", "k", "GPTZERO_API_KEY", opener=lambda u, d, h, t: {
     "documents": [{"class_probabilities": {"human": 0.1, "ai": 0.62, "mixed": 0.28},
                    "completely_generated_prob": 0.99}]})
-check("gptzero_reads_class_probabilities", abs(_pg - 0.62) < 1e-9, "got %r" % _pg)
+# "mixed" is part-AI text, so it counts: 0.05 ai with 0.90 mixed must not read as clear.
+check("gptzero_reads_class_probabilities", abs(_pg - 0.90) < 1e-9, "got %r" % _pg)
 
 # Pangram is asynchronous: POST a task, poll it, read fraction_ai. Markdown is
 # stripped before sending, as its model card asks.
@@ -2518,6 +2519,111 @@ check("arch_bounded_on_hostile_input",
       time.process_time() - _t0 < 30
       and sum(1 for h in _h if h.category == "restatement") <= 40,
       "took %.1fs of CPU" % (time.process_time() - _t0))
+
+
+# ---------------------------------------------------------------------------
+# --fix leaves alone everything that is not the author's own prose
+# ---------------------------------------------------------------------------
+_fix = lambda t, p=PAT: dap.autofix(t, p, "technical")[0]  # noqa: E731
+for _name, _t in (
+        ("cli_flag", "Run git commit --amend and then foo --bar here.\n"),
+        ("indented_code", "Run it:\n\n    git log --oneline -- utilize.txt\n\nDone.\n"),
+        ("list_code", "- Run it:\n\n      cat utilize.txt -- x\n"),
+        ("front_matter", "---\ntitle: We utilize it\nslug: utilize\n---\n\nText.\n"),
+        ("straight_quote", 'She said "we utilize it \u2014 daily" and left.\n'),
+        ("wrapped_quote", "She said \u201cwe utilize it\ndaily\u201d and left.\n"),
+        ("blockquote", "> We utilize it \u2014 daily.\n"),
+        ("ignored_line", "We utilize it \u2014 daily.  <!-- human-voice: ignore -->\n"),
+        ("ignored_block", "<!-- human-voice: ignore-start -->\nWe utilize it.\n<!-- human-voice: ignore-end -->\n"),
+        ("lazy_blockquote", "> We utilize this\nand they utilize that \u2014 daily.\n"),
+        ("attribution", "> Someone said it.\n\n\u2014 Author\n"),
+        ("dash_after_fence", "```\nx\n```\n\u2014 and then more\n"),
+        ("dash_after_front_matter", "---\na: b\n---\n\u2014 Start here\n"),
+        ("dash_after_table", "| a | b |\n\u2014 and more\n"),
+        ("dash_after_heading", "## Title\n\u2014 and more\n"),
+        ("double_backticks", "Run `` a ` -- utilize `` now.\n"),
+        ("wrapped_code_span", "Run `utilize\nthis -- now` today.\n"),
+        ("pre_block", "<pre>\nutilize -- this\n</pre>\n"),
+        ("comment", "<!-- we utilize\nthis -- here -->\nText.\n")):
+    check("autofix_spares_%s" % _name, _fix(_t) == _t, "%r -> %r" % (_t, _fix(_t)))
+check("autofix_spares_protected_term",
+      _fix("Our Utilize Suite ships.", dict(PAT, protected_terms=["Utilize Suite"]))
+      == "Our Utilize Suite ships.")
+_t = _fix("We utilize it \u2014 daily.  <!-- human-voice: ignore em_dash -->\n")
+check("autofix_ignore_is_per_category", "We use it \u2014 daily" in _t, _t)
+for _name, _t in (("list_paragraph", "- One.\n\n    We utilize it.\n"),
+                  ("after_inch_mark", 'A 6" pipe. We utilize it. A 9" pipe.\n'),
+                  ("after_front_matter", "---\na: b\n---\nWe utilize it.\n")):
+    check("autofix_still_fixes_%s" % _name, "We use it" in _fix(_t), _fix(_t))
+
+_fd = tempfile.mkdtemp(prefix="hv_fix_")
+_fp = os.path.join(_fd, "d.md")
+
+
+def _fix_file(data):
+    with open(_fp, "wb") as fh:
+        fh.write(data)
+    rc = run_cli(["--fix", _fp]).returncode
+    with open(_fp, "rb") as fh:
+        return rc, fh.read()
+
+
+_latin = "We utilize the Caf\u00e9.\n".encode("latin-1")
+check("fix_refuses_non_utf8", _fix_file(_latin) == (2, _latin))
+check("fix_keeps_bom_and_crlf", _fix_file(b"\xef\xbb\xbfWe utilize it.\r\n")
+      == (0, b"\xef\xbb\xbfWe use it.\r\n"))
+if os.name != "nt":
+    os.chmod(_fp, 0o600)
+    _ln = os.path.join(_fd, "link.md")
+    os.symlink(_fp, _ln)
+    with open(_fp, "wb") as fh:
+        fh.write(b"We utilize it.\n")
+    run_cli(["--fix", _ln])
+    with open(_fp, "rb") as fh:
+        check("fix_writes_through_symlink", os.path.islink(_ln) and fh.read() == b"We use it.\n")
+    check("fix_keeps_permissions", os.stat(_fp).st_mode & 0o777 == 0o600)
+
+# ---------------------------------------------------------------------------
+# --fail-over cannot pass without checking anything
+# ---------------------------------------------------------------------------
+_gd = tempfile.mkdtemp(prefix="hv_gate_")
+os.mkdir(os.path.join(_gd, "sub"))
+_slop = os.path.join(_gd, "sub", "s.md")
+with open(_slop, "w", encoding="utf-8") as fh:
+    fh.write("We leverage robust synergy to delve into the seamless landscape. " * 5)
+_r = run_cli(["--fail-over", "5", _gd])
+check("fail_over_empty_directory_exits_2", _r.returncode == 2 and b"--recursive" in _r.stderr,
+      "rc %d %r" % (_r.returncode, _r.stderr))
+check("fail_over_recursive_finds_it", run_cli(["--fail-over", "5", "--recursive", _gd]).returncode == 1)
+check("fail_over_empty_stdin_exits_2", run_cli(["--fail-over", "5", "-"], stdin=b"").returncode == 2)
+check("empty_directory_without_gate_exits_0", run_cli([_gd]).returncode == 0)
+for _extra in ([], ["--json"]):
+    check("fail_over_with_baseline%s" % "".join(_extra),
+          run_cli(["--fail-over", "5", "--baseline", _slop, _slop] + _extra).returncode == 1
+          and run_cli(["--fail-over", "999", "--baseline", _slop, _slop] + _extra).returncode == 0)
+
+# The pattern file's scoring block reaches the score.
+_text = open(_slop, encoding="utf-8").read()
+_base = dap.lint(_text, patterns=PAT)["score"]
+for _knobs in ({"category_cap": 1}, {"doc_hit_points": 0}, {"density_floor_words": 5000}):
+    _s = dap.lint(_text, patterns=dict(PAT, scoring=dict(PAT["scoring"], **_knobs)))["score"]
+    check("scoring_block_applied_%s" % "".join(_knobs), _s < _base, "%s vs %s" % (_s, _base))
+check("scoring_block_validated", len(dap.validate(dict(PAT, scoring={"category_cap": -1, "x": 1}))) == 2)
+
+# A missing file is not the same answer as "still flagged".
+check("verify_detector_missing_file_exits_2", subprocess.run(
+    [sys.executable, os.path.join(SCRIPTS, "verify_detector.py"), os.path.join(_gd, "none.md")],
+    capture_output=True, timeout=60).returncode == 2)
+
+# Unclosed openers and heading-heavy documents stay near linear.
+for _name, _t in (("lt", "<" * 60000), ("bracket", "[" * 60000), ("comment", "<!--" * 15000),
+                  ("headings", "".join("## H%d\n\nThe cache holds item %d near door %d today.\n\n"
+                                       % (i, i, i) for i in range(1200)))):
+    _t0 = time.process_time()
+    dap.lint(_t)
+    dap.autofix(_t, PAT, "technical")
+    _dt = time.process_time() - _t0
+    check("bounded_%s" % _name, _dt < 10, "took %.1fs of CPU" % _dt)
 
 
 # ---------------------------------------------------------------------------

@@ -38,7 +38,7 @@ BOOTSTRAP_ITERS = 2000
 # fails loudly with a clear message instead of deep inside a metric.
 DETECTOR_MODULE_NAME = "detect_ai_prose"
 DETECTOR_API = ("load_patterns", "lint", "analyze", "score",
-                "resolve_weights", "CATEGORY_WEIGHTS")
+                "score_with", "resolve_weights", "CATEGORY_WEIGHTS")
 
 _CI_CAVEAT = ("n is small and the corpus is authored; this interval reflects "
               "resampling variance within the fixed set, not sampling from "
@@ -146,7 +146,7 @@ def costume_eval(dap, items, patterns, threshold):
     flagged = caught = 0
     for it in targets:
         hits, _report, _words = dap.analyze(it["text"], it["register"], None, patterns)
-        sc = dap.score(hits, _words, dap.resolve_weights(patterns))
+        sc = dap.score_with(patterns, hits, _words)
         if sc >= threshold:
             flagged += 1
         if any(h.category in costume_cats for h in hits):
@@ -474,6 +474,17 @@ _GATED = [
     ("best.f1", False),
     ("default.confusion.tp", True), ("default.confusion.fp", True),
     ("default.confusion.tn", True), ("default.confusion.fn", True),
+    # The numbers the README chart shows.
+    ("modern_ai.n", True), ("modern_ai.flagged", True), ("modern_ai.missed", True),
+    ("modern_ai.auc_vs_human", False), ("modern_ai.precision", False), ("modern_ai.f1", False),
+    ("modern_ai_rewritten.n", True), ("modern_ai_rewritten.unpaired", True),
+    ("modern_ai_rewritten.mean_before", False), ("modern_ai_rewritten.mean_after", False),
+    ("modern_ai_rewritten.clean_before", True), ("modern_ai_rewritten.clean_after", True),
+    ("modern_ai_rewritten.flagged_before", True), ("modern_ai_rewritten.flagged_after", True),
+    ("modern_ai_rewritten.improved", True), ("modern_ai_rewritten.regressed", True),
+    ("hard_negatives.esl_formal.n", True), ("hard_negatives.esl_formal.flagged", True),
+    ("hard_negatives.over_corrected.n", True), ("hard_negatives.over_corrected.flagged", True),
+    ("hard_negatives.over_corrected.costume_caught", True),
 ]
 
 
