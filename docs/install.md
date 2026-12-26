@@ -4,7 +4,7 @@
 
 Every route below runs the same [SKILL.md](../skills/human-voice/SKILL.md), so a
 rewrite follows the same rules whichever agent or model does the writing.
-Everything runs on the Python standard library. There's nothing to `pip install`.
+Everything runs on the Python standard library. The skill has nothing to `pip install`.
 
 <p align="center">
   <picture>
@@ -28,7 +28,14 @@ Claude Code installs from its plugin marketplace:
 /plugin install human-voice@human-voice
 ```
 
-Every other agent takes the installer, which finds what you have:
+The [skills CLI](https://www.skills.sh/stephenoffer/human-voice) installs it into
+most agents, with Node and no clone:
+
+```bash
+npx skills add stephenoffer/human-voice
+```
+
+The bundled installer covers every agent in the table below and finds what you have:
 
 ```bash
 git clone https://github.com/stephenoffer/human-voice.git && cd human-voice
@@ -143,6 +150,11 @@ print(result["rewrite"])
 
 `chat(model, system, messages)` is one call to any provider, if you only want the
 transport.
+
+The draft goes to the provider you chose, along with the skill and any `--context`
+or `--voice` files. A detector sees the text only when you pass `--verify`. The
+linter by itself never uses the network, and it also comes as a package:
+`pip install human-voice-linter`, then `human-voice-lint draft.md`.
 
 ## MCP clients
 

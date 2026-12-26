@@ -5,7 +5,7 @@ license: MIT
 compatibility: Model-agnostic Agent Skill. Works in any agent that loads SKILL.md (Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, Windsurf, Cline, opencode). The optional linter needs Python 3.8+ and no packages or network.
 metadata:
   argument-hint: "<file-path | pasted-text> [fix|generate] [register: technical|business|marketing|academic|casual|creative|email|agent_report]"
-  version: "0.12.0"
+  version: "0.13.0"
 ---
 
 # Human Voice: de-AI-ify reports and docs
