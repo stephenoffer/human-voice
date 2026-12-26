@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "human-voice",
+  "version": "0.13.0",
+  "description": "Rewrite or generate prose so it does not read as AI-written, without altering facts, numbers, code, or citations.",
+  "author": {
+    "name": "Stephen Offer",
+    "url": "https://github.com/stephenoffer"
+  },
+  "homepage": "https://github.com/stephenoffer/human-voice",
+  "repository": "https://github.com/stephenoffer/human-voice",
+  "license": "MIT",
+  "keywords": [
+    "writing",
+    "editing",
+    "prose",
+    "linting",
+    "ai-detection",
+    "humanize",
+    "style",
+    "documentation"
+  ]
+}

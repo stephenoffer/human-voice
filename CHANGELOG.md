@@ -6,11 +6,19 @@ track `.claude-plugin/plugin.json`.
 
 ## [Unreleased]
 
+## [0.13.0]
+
 ### The linter installs as a package
 
-`pip install git+https://github.com/stephenoffer/human-voice` now gives a project
-the linter as `human_voice_linter`, with its word lists, so it no longer has to
-keep a copy. It still has no dependencies.
+`pip install human-voice-linter` now gives a project the linter as
+`human_voice_linter`, with its word lists, so it no longer has to keep a copy. The
+`human-voice-lint` command takes the same flags as `detect_ai_prose.py`. It still
+has no dependencies.
+
+### More ways to install the skill
+
+A root `plugin.json` in the Agent Plugins format lets other plugin catalogs load
+the skill. The docs now cover `npx skills add stephenoffer/human-voice`.
 
 ### Phrases of your own
 

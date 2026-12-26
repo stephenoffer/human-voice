@@ -864,6 +864,10 @@ class PortabilityTest(unittest.TestCase):
             gem = json.load(fh)
         self.assertEqual(gem["version"], canonical)
         self.assertEqual(gem["name"], "human-voice")
+        with open(os.path.join(ROOT, "plugin.json"), encoding="utf-8") as fh:
+            agent_plugin = json.load(fh)
+        self.assertEqual(agent_plugin["version"], canonical)
+        self.assertEqual(agent_plugin["name"], "human-voice")
         self.assertEqual(mcp_server.SERVER_INFO["version"], canonical)
         self.assertIn('version: "%s"' % canonical, self.frontmatter())
 
