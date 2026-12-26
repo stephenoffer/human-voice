@@ -593,7 +593,7 @@
     "heart pounding in his chest",
     "heart pounding in her chest"
   ],
-  "_cliche_metaphor_note": "Domain-agnostic metaphor frames an LLM reaches for regardless of topic (construction, nature, travel, depth). Matched as phrases, not bare words, to avoid flagging legitimate literal uses ('the foundation of the house'). Suggest literal language or a domain-specific comparison.",
+  "_cliche_metaphor_note": "Domain-agnostic metaphor frames an LLM reaches for regardless of topic (construction, nature, travel, depth). Matched as phrases, not bare words, to avoid flagging legitimate literal uses ('the foundation of the house'). The fix is to say it literally, or to use a comparison only this subject would supply.",
   "cliche_metaphor": [
     "building blocks",
     "the foundation of",
@@ -664,7 +664,7 @@
     "no cap",
     "bet"
   ],
-  "_significance_inflation_note": "Conclusion-stage overstatement: the reflexive move of inflating a finding's importance instead of stating it. Two-thirds of AI outputs are rhetorically stronger than the human original (Counterfactual Rhetoric, 2025), and significance creep clusters in closings.",
+  "_significance_inflation_note": "Conclusion-stage overstatement: the reflexive move of inflating a finding's importance instead of stating it. About two in three AI versions argue harder than the human text they replace (Counterfactual Rhetoric, 2025), and significance creep clusters in closings.",
   "significance_inflation": [
     "opens new avenues",
     "opens up new avenues",
@@ -809,7 +809,7 @@
     "give consideration to": "consider",
     "take into consideration": "consider"
   },
-  "_cowardly_passive_note": "Evasive bureaucratic passives that hide the actor ('mistakes were made', 'the decision was made to'). Distinct from the passive_voice density check: these are specific dodge phrases, flagged individually. The fix is to name who acted. Legitimate actor-irrelevant passive ('the server was deployed at 3 AM') is not on this list.",
+  "_cowardly_passive_note": "Evasive bureaucratic passives that hide the actor ('mistakes were made', 'the decision was made to'). Distinct from the passive_voice density check: these are specific dodge phrases, flagged individually. The fix is to name who acted. Legitimate actor-irrelevant passive ('the logs are rotated nightly') is not on this list.",
   "cowardly_passive": [
     "it can be seen that",
     "it could be argued that",

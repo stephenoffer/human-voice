@@ -20,6 +20,13 @@ has no dependencies.
 A root `plugin.json` in the Agent Plugins format lets other plugin catalogs load
 the skill. The docs now cover `npx skills add stephenoffer/human-voice`.
 
+### Craft guidance in our own words
+
+Parts of `structural-craft.md` followed the oberskills writing guide too closely,
+in places word for word. Those sections are rewritten with new examples, along
+with a few lines in other reference files. The advice is the same, and oberskills
+is still credited as a source.
+
 ### Phrases of your own
 
 `extra_phrases` in `.humanvoicerc` adds phrases to a list the linter ships, such as

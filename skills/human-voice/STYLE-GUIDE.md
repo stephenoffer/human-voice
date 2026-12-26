@@ -32,13 +32,14 @@ bold term is its own machine tell. It trades one fingerprint for another
   they're paragraphs.
 - Uniform list shape across a whole document (every list a bold-lead-in triad).
 
-## Match claim strength to evidence
+## Claim only what the evidence supports
 
-Two-thirds of AI drafts are rhetorically *stronger* than the human original they
-replace, and rhetoric intensity correlates with estimated LLM usage (r≈0.904).
-Overstatement reads as machine; understatement reads as confidence. Keep claims
-no stronger than the evidence behind them: "improves by 12%" over "revolutionizes",
-"the first report of X in Y" over "groundbreaking", a named limit over a hedge.
+About two in three AI drafts argue harder than the human text they replace, and
+the harder a text argues, the more LLM use is estimated in it (r≈0.904). Readers
+have learned to hear a big claim as a machine's, while a modest one sounds sure of
+itself. So say what you can back up: "cut p99 from 900 ms to 610 ms" over
+"transforms performance", "we found no earlier report of this" over
+"groundbreaking", a named limit over a hedge.
 The linter flags `superlative_creep` (an absolute with no number nearby) and
 `significance_inflation` ("opens new avenues", "cannot be overstated") for this.
 
