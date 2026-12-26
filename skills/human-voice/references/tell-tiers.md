@@ -154,7 +154,7 @@ more triads than Opus 5.
 - **Hedging stacks** ("may potentially help to somewhat") → commit, or name the
   real uncertainty once.
 - **Cowardly passives** ("It can be seen that…", "Mistakes were made") → name the
-  actor. Actor-irrelevant passive ("deployed at 3 AM") is fine. Don't cut
+  actor. Actor-irrelevant passive ("the logs are rotated nightly") is fine. Don't cut
   passives in general: GPT-4o used agentless passives at roughly half the human
   rate (Reinhart et al., *PNAS* 2025), so "prefer the active voice" can push
   prose toward the model, not away from it.

@@ -1,9 +1,9 @@
 # Discourse and Structure
 
-Structure is the highest-value, hardest-to-fake AI signal. Discourse-level
-organization is about **34% of the detection signal**, the single largest
-category, ahead of syntax (28%), lexical choice (24%), and morphology (14%). You
-can swap every flagged word and still get caught on shape.
+Structure is the highest-value, hardest-to-fake AI signal. How a text is organized
+accounts for about **34% of the detection signal**, more than any other category.
+Syntax follows at 28%, word choice at 24% and morphology at 14%. You can swap every
+flagged word and still get caught on shape.
 
 It is hard to fake because the shape is unconscious. A model defaults to the same
 arc across prompts, and RLHF narrows it further, roughly **76.2% diversity loss**
@@ -16,13 +16,13 @@ vocabulary required.
 
 AI prose falls into a default arc:
 
-> setup -> complication -> resolution -> reflection
+> situation -> tension -> fix -> lesson
 
-State the situation, introduce a tension, resolve it, then close with a tidy
-lesson. It is competent and lifeless because every piece arrives on schedule.
+State how things stood, bring in a problem, solve it, then close with a tidy
+moral. It is competent and lifeless because every piece arrives on schedule.
 
-**Fix:** start in the middle. Open on the resolution and backfill the setup, or
-end on the complication and leave the reflection off. Real writing skips beats the
+**Fix:** start in the middle. Open on the fix and backfill the situation, or
+end on the tension and leave the lesson off. Real writing skips beats the
 reader can supply and lingers on the one that matters.
 
 - BAD → "Caching is a common technique. The challenge is invalidation. We solved

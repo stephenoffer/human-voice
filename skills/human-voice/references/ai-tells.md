@@ -690,9 +690,9 @@ them as `aidiolect`.
 - GOOD → cut every phrase and state the actual point, or delete the sentence.
 
 **Rhetoric calibration.** The governing rule for this whole section: **claim
-strength must not exceed evidence strength.** Two-thirds of AI outputs are
-rhetorically stronger than the human original they replace; rhetoric intensity
-correlates with estimated LLM usage at r=0.904. So the safest default is to
+strength must not exceed evidence strength.** About two in
+three AI versions argue harder than the human text they replace, and that
+intensity tracks estimated LLM usage at r=0.904. So the safest default is to
 *understate*. If you measured a 40% drop, say 40%, not "dramatic." If you have one
 example, don't say "consistently." The linter's significance, superlative, and
 aidiolect checks all serve this one rule.

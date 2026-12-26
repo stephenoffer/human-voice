@@ -8,8 +8,26 @@ dynamic = ["version"]
 description = "Deterministic floor linter for AI-prose tells."
 requires-python = ">=3.8"
 license = { text = "MIT" }
+readme = "docs/linter-package.md"
+authors = [{ name = "Stephen Offer" }]
+keywords = ["linter", "prose", "writing", "style", "ai-writing"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Linguistic",
+]
 # No runtime dependencies on purpose: the linter and eval run on the standard
 # library alone. Dev-only tools live in the optional 'dev' extra below.
+
+[project.urls]
+Homepage = "https://github.com/stephenoffer/human-voice"
+Changelog = "https://github.com/stephenoffer/human-voice/blob/main/CHANGELOG.md"
+Issues = "https://github.com/stephenoffer/human-voice/issues"
+
+[project.scripts]
+human-voice-lint = "human_voice_linter:main"
 
 [project.optional-dependencies]
 # The tools run on 3.10+; current mypy and pytest have no release for 3.8 or 3.9, and

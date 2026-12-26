@@ -110,9 +110,12 @@ flagged). See the README.
 
 `.claude-plugin/plugin.json` is the **canonical** version. When you bump it,
 update the matching `version` in `.claude-plugin/marketplace.json`,
-`scripts/ai_prose_patterns.json`, `gemini-extension.json`, the `metadata.version`
+`scripts/ai_prose_patterns.json`, `gemini-extension.json`, the root `plugin.json`, the `metadata.version`
 in `SKILL.md`, and `SERVER_INFO` in `human_voice_llm/mcp_server.py`. Drift guards
 in the stress suite and `tests/test_llm.py` fail if any disagree. Add a `CHANGELOG.md` entry.
+
+Pushing a `v<version>` tag runs `.github/workflows/release.yml`, which checks the
+tag against that version, runs the tests and publishes `human-voice-linter` to PyPI.
 
 ## Verify install
 

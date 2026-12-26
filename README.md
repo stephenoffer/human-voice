@@ -99,7 +99,13 @@ In Claude Code:
 /plugin install human-voice@human-voice
 ```
 
-For Codex, Cursor, Copilot, Gemini CLI, Windsurf, Cline, opencode or Aider:
+With the [skills CLI](https://www.skills.sh/stephenoffer/human-voice), for most agents:
+
+```bash
+npx skills add stephenoffer/human-voice
+```
+
+Or run the installer, which also covers Aider:
 
 ```bash
 git clone https://github.com/stephenoffer/human-voice.git && cd human-voice
@@ -122,11 +128,16 @@ export ANTHROPIC_API_KEY=...   # or OpenAI, Gemini, Bedrock, Mistral, xAI, a loc
 python3 skills/human-voice/scripts/humanize.py draft.md -o draft.human.md
 ```
 
-The linter also works as a CI gate, with no model and no network:
+That sends your draft to the provider you pick, and to an AI detector only if you
+ask for one with `--verify`.
+
+The linter also works as a CI gate, with no model and no network. In a checkout:
 
 ```bash
 python3 skills/human-voice/scripts/detect_ai_prose.py --register auto --recursive --fail-over 5 docs/
 ```
+
+Or `pip install human-voice-linter` and call it as `human-voice-lint`.
 
 [Getting started](docs/getting-started.md) walks through all three routes,
 including a GitHub Actions workflow that annotates pull requests. MCP clients,
